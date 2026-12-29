@@ -598,6 +598,13 @@ game.onWin = (result) => {
   winXp.textContent = `+${result.xp}`;
   winTime.textContent = formatTime(result.time);
   winTotal.textContent = String(result.totalScore).padStart(4, '0');
+  if (game.level >= LEVELS.length) {
+    nextLevelBtn.textContent = 'CAMPAIGN COMPLETE';
+    nextLevelBtn.disabled = true;
+  } else {
+    nextLevelBtn.textContent = `NEXT LEVEL (${game.level + 1} / ${LEVELS.length})`;
+    nextLevelBtn.disabled = false;
+  }
   winOverlay.classList.remove('is-hidden');
 };
 
@@ -615,7 +622,9 @@ game.onTip = (text) => {
 
 startBtn.addEventListener('click', () => {
   game.setMode('campaign');
-  openBriefing(LEVELS[0]);
+  const currentLvl = LEVELS[Math.min(playerProfile.unlockedLevel - 1, LEVELS.length - 1)] || LEVELS[0];
+  game.loadLevel(currentLvl);
+  openBriefing(currentLvl);
 });
 
 setSailBtn.addEventListener('click', () => {
