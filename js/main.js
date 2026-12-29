@@ -1,5 +1,5 @@
 import { CompassCapstanGame } from './game.js';
-import { LEVELS } from './levels.js';
+import { LEVELS, WORLDS } from './levels.js';
 import { SHIPS } from './ships.js';
 
 const canvas = document.getElementById('game-canvas');
@@ -124,6 +124,59 @@ game.loadLevel(LEVELS[0]);
 const initialShip = SHIPS.find((s) => s.id === playerProfile.selectedShip) || SHIPS[0];
 game.setShip(initialShip);
 game.setUpgrades(playerProfile.upgrades);
+
+const worldMapBtn = document.getElementById('world-map-btn');
+const worldMapOverlay = document.getElementById('world-map-overlay');
+const worldMapList = document.getElementById('world-map-list');
+const worldMapBackBtn = document.getElementById('world-map-back-btn');
+
+function renderWorldMap() {
+  worldMapList.innerHTML = '';
+  WORLDS.forEach((world) => {
+    const block = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'world-block-title';
+    title.textContent = world.name;
+
+    const grid = document.createElement('div');
+    grid.className = 'world-levels-grid';
+
+    LEVELS.filter((l) => l.worldId === world.id).forEach((lvl) => {
+      const stars = playerProfile.stars[String(lvl.id)] || 0;
+      const unlocked = lvl.id <= playerProfile.unlockedLevel;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `map-node${stars > 0 ? ' is-done' : unlocked ? ' is-open' : ''}`;
+      btn.disabled = !unlocked;
+      btn.innerHTML = `
+        <span>${String(lvl.id).padStart(2, '0')}</span>
+        <span class="map-stars">${stars > 0 ? '★'.repeat(stars) : unlocked ? 'OPEN' : 'LOCK'}</span>
+      `;
+      if (unlocked) {
+        btn.addEventListener('click', () => {
+          worldMapOverlay.classList.add('is-hidden');
+          game.loadLevel(lvl);
+          openBriefing(lvl);
+        });
+      }
+      grid.appendChild(btn);
+    });
+
+    block.append(title, grid);
+    worldMapList.appendChild(block);
+  });
+}
+
+worldMapBtn.addEventListener('click', () => {
+  overlay.classList.add('is-hidden');
+  renderWorldMap();
+  worldMapOverlay.classList.remove('is-hidden');
+});
+
+worldMapBackBtn.addEventListener('click', () => {
+  worldMapOverlay.classList.add('is-hidden');
+  overlay.classList.remove('is-hidden');
+});
 
 const shipyardBtn = document.getElementById('shipyard-btn');
 const shipyardOverlay = document.getElementById('shipyard-overlay');
@@ -418,6 +471,8 @@ winReplayBtn.addEventListener('click', () => {
 });
 nextLevelBtn.addEventListener('click', () => {
   winOverlay.classList.add('is-hidden');
+  const nextLvl = LEVELS[game.level] || LEVELS[0];
+  game.loadLevel(nextLvl);
   restartGame();
 });
 tryAgainBtn.addEventListener('click', () => {

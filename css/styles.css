@@ -321,6 +321,70 @@ body {
   cursor: not-allowed;
 }
 
+.world-map-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 14px;
+  max-height: 56dvh;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.world-block-title {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--red-500);
+  margin-bottom: 6px;
+}
+
+.world-levels-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.map-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(5, 11, 20, 0.72);
+  color: var(--steel-100);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.map-node.is-open {
+  border-color: var(--red-500);
+  background: rgba(217, 38, 56, 0.2);
+}
+
+.map-node.is-done {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.14);
+}
+
+.map-node:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.map-stars {
+  font-size: 0.65rem;
+  color: #facc15;
+  line-height: 1;
+  margin-top: 2px;
+}
+
 /* Helm Controls (Bottom Bar) */
 .helm-controls {
   position: absolute;
