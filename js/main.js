@@ -2,6 +2,12 @@ import { CompassCapstanGame } from './game.js';
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
+const introOverlay = document.getElementById('intro-overlay');
+const introStep1 = document.getElementById('intro-step-1');
+const introStep2 = document.getElementById('intro-step-2');
+const introStep3 = document.getElementById('intro-step-3');
+const soundBtn = document.getElementById('sound-btn');
+const skipIntroBtn = document.getElementById('skip-intro-btn');
 const overlay = document.getElementById('title-overlay');
 const startBtn = document.getElementById('start-btn');
 const hudHeading = document.getElementById('hud-heading');
@@ -72,6 +78,80 @@ startBtn.addEventListener('click', () => {
   overlay.classList.add('is-hidden');
   game.start();
 });
+
+// Intro sequence & synthesized sound
+let soundEnabled = false;
+let audioCtx = null;
+let introFinished = false;
+const introTimers = [];
+
+function playIntroTone(freq, duration = 0.25) {
+  if (!soundEnabled) return;
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    audioCtx = new AudioContextClass();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+function finishIntro() {
+  if (introFinished) return;
+  introFinished = true;
+  introTimers.forEach((id) => clearTimeout(id));
+  introOverlay.classList.add('is-hidden');
+  overlay.classList.remove('is-hidden');
+}
+
+function startIntroSequence() {
+  const steps = [
+    { el: introStep1, delay: 200, hold: 1800, freq: 196 },
+    { el: introStep2, delay: 2300, hold: 2100, freq: 246.94 },
+    { el: introStep3, delay: 4700, hold: 2200, freq: 293.66 },
+  ];
+
+  steps.forEach(({ el, delay, hold, freq }) => {
+    introTimers.push(
+      setTimeout(() => {
+        if (introFinished) return;
+        el.classList.add('is-active');
+        playIntroTone(freq, 0.35);
+      }, delay),
+      setTimeout(() => {
+        el.classList.remove('is-active');
+      }, delay + hold)
+    );
+  });
+
+  introTimers.push(setTimeout(finishIntro, 7300));
+}
+
+soundBtn.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  soundBtn.setAttribute('aria-pressed', String(soundEnabled));
+  soundBtn.textContent = soundEnabled ? 'SOUND: ON' : 'SOUND: OFF';
+  if (soundEnabled) {
+    playIntroTone(220, 0.18);
+  }
+});
+
+skipIntroBtn.addEventListener('click', finishIntro);
+
+startIntroSequence();
 
 function syncInput() {
   let steer = pointerSteer;

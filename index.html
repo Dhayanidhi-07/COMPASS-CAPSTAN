@@ -31,7 +31,40 @@
       </div>
     </header>
 
-    <main id="title-overlay" class="overlay" role="dialog" aria-labelledby="game-title">
+    <section id="intro-overlay" class="intro-overlay" aria-label="Studio Intro">
+      <div class="intro-controls">
+        <button id="sound-btn" class="btn-ghost" type="button" aria-pressed="false">
+          SOUND: OFF
+        </button>
+        <button id="skip-intro-btn" class="btn-ghost" type="button">
+          SKIP INTRO
+        </button>
+      </div>
+
+      <div class="intro-stage">
+        <p id="intro-step-1" class="intro-line tall-heading">A ZERO MERCY ORIGINAL</p>
+
+        <div id="intro-step-2" class="intro-block">
+          <h2 class="tall-heading intro-studio">ZERO MERCY</h2>
+          <p class="intro-tagline">NO RETREAT . NO SURRENDER</p>
+        </div>
+
+        <div id="intro-step-3" class="intro-block">
+          <svg class="compass-emblem" viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="#e63946" stroke-width="3" />
+            <circle cx="60" cy="60" r="42" fill="none" stroke="rgba(230, 57, 70, 0.35)" stroke-width="1.5" />
+            <polygon points="60,10 68,52 60,44 52,52" fill="#e63946" />
+            <polygon points="60,110 68,68 60,76 52,68" fill="#d92638" opacity="0.65" />
+            <polygon points="10,60 52,52 44,60 52,68" fill="#d92638" opacity="0.65" />
+            <polygon points="110,60 68,52 76,60 68,68" fill="#d92638" opacity="0.65" />
+            <circle cx="60" cy="60" r="6" fill="#f1f5f9" />
+          </svg>
+          <h2 class="tall-heading intro-title">COMPASS CAPSTAN</h2>
+        </div>
+      </div>
+    </section>
+
+    <main id="title-overlay" class="overlay is-hidden" role="dialog" aria-labelledby="game-title">
       <div class="overlay-card">
         <p class="eyebrow">ZERO MERCY // G1109</p>
         <h1 id="game-title" class="tall-heading">COMPASS CAPSTAN</h1>

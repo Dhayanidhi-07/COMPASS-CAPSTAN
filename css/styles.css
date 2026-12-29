@@ -125,6 +125,132 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Intro Sequence */
+.intro-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 45%, var(--navy-800) 0%, var(--navy-950) 100%);
+  transition: opacity 650ms ease, visibility 650ms ease;
+}
+
+.intro-overlay.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.intro-controls {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: 16px;
+  display: flex;
+  gap: 10px;
+  z-index: 35;
+}
+
+.btn-ghost {
+  padding: 8px 12px;
+  border: 1px solid rgba(230, 57, 70, 0.55);
+  border-radius: 6px;
+  background: rgba(8, 16, 30, 0.78);
+  color: var(--steel-100);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+
+.btn-ghost:active {
+  transform: scale(0.96);
+}
+
+.btn-ghost[aria-pressed='true'] {
+  background: var(--red-600);
+  border-color: var(--red-500);
+}
+
+.intro-stage {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.intro-line,
+.intro-block {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 550ms ease, transform 550ms ease;
+  pointer-events: none;
+}
+
+.intro-line.is-active,
+.intro-block.is-active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.intro-line {
+  font-size: clamp(1.3rem, 5.5vw, 1.9rem);
+  color: var(--steel-100);
+  letter-spacing: 0.16em;
+}
+
+.intro-studio {
+  font-size: clamp(2.6rem, 11vw, 3.8rem);
+  color: var(--red-500);
+  text-shadow: 0 0 28px var(--red-glow);
+}
+
+.intro-tagline {
+  margin-top: 14px;
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 3.8vw, 1.15rem);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--steel-300);
+}
+
+.compass-emblem {
+  width: 96px;
+  height: 96px;
+  margin-bottom: 18px;
+  filter: drop-shadow(0 0 18px var(--red-glow));
+  animation: compass-spin 12s linear infinite;
+}
+
+.intro-title {
+  font-size: clamp(2.2rem, 9.5vw, 3.1rem);
+  color: var(--steel-100);
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+}
+
+@keyframes compass-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* Title Overlay */
 .overlay {
   position: absolute;
@@ -136,7 +262,7 @@ body {
   background: rgba(5, 11, 20, 0.72);
   backdrop-filter: blur(4px);
   z-index: 20;
-  transition: opacity 220ms ease, visibility 220ms ease;
+  transition: opacity 650ms ease, visibility 650ms ease;
 }
 
 .overlay.is-hidden {
