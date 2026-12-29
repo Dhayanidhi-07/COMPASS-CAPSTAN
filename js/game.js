@@ -10,9 +10,15 @@ export class CompassCapstanGame {
     this.isPaused = false;
 
     this.level = 1;
+    this.levelData = null;
     this.score = 0;
     this.timer = 0;
+    this.timeLimit = 90;
     this.hull = 3;
+
+    this.harbor = null;
+    this.rocks = [];
+    this.hazards = [];
 
     this.world = {
       width: 2400,
@@ -80,6 +86,46 @@ export class CompassCapstanGame {
     this.updateCamera(1);
   }
 
+  loadLevel(levelData) {
+    this.levelData = levelData;
+    this.level = levelData.id;
+    this.world.width = levelData.worldWidth;
+    this.world.height = levelData.worldHeight;
+    this.timeLimit = levelData.timeLimit;
+    this.harbor = levelData.harbor;
+    this.hazards = levelData.hazards || [];
+
+    // Precompute dark blue polygon vertices for each rock
+    this.rocks = (levelData.rocks || []).map((rock, idx) => {
+      const sides = 7;
+      const vertices = [];
+      for (let i = 0; i < sides; i++) {
+        const a = (i / sides) * Math.PI * 2;
+        const jitter = 0.72 + ((Math.sin(idx * 13 + i * 7) + 1) * 0.14);
+        vertices.push({
+          x: Math.cos(a) * rock.radius * jitter,
+          y: Math.sin(a) * rock.radius * jitter,
+        });
+      }
+      return { ...rock, vertices };
+    });
+
+    this.resetShipToStart();
+  }
+
+  resetShipToStart() {
+    const start = this.levelData?.start || { x: this.world.width * 0.5, y: this.world.height * 0.5, angleDeg: 0 };
+    this.ship.x = start.x;
+    this.ship.y = start.y;
+    this.ship.vx = 0;
+    this.ship.vy = 0;
+    this.setTargetHeadingDegrees(start.angleDeg);
+    this.ship.angle = this.ship.targetAngle;
+    this.ship.angularVelocity = 0;
+    this.wakeParticles = [];
+    this.updateCamera(1);
+  }
+
   start() {
     this.isRunning = true;
     this.isPaused = false;
@@ -100,18 +146,10 @@ export class CompassCapstanGame {
     this.score = 0;
     this.timer = 0;
     this.hull = 3;
-    this.ship.x = this.world.width * 0.5;
-    this.ship.y = this.world.height * 0.5;
-    this.ship.vx = 0;
-    this.ship.vy = 0;
-    this.ship.angle = -Math.PI / 2;
-    this.ship.targetAngle = -Math.PI / 2;
-    this.ship.angularVelocity = 0;
-    this.wakeParticles = [];
+    this.resetShipToStart();
     this.isPaused = false;
     this.isRunning = true;
     this.setSpeedMode('half');
-    this.updateCamera(1);
   }
 
   setSpeedMode(mode) {
@@ -246,6 +284,9 @@ export class CompassCapstanGame {
     ctx.translate(x - this.camera.x, y - this.camera.y);
     this.renderSeaGrid(ctx);
     this.renderWaveLines(ctx);
+    this.renderHarbor(ctx);
+    this.renderRocks(ctx);
+    this.renderHazards(ctx);
     this.renderWake(ctx);
     this.renderShip(ctx);
     ctx.restore();
@@ -324,6 +365,78 @@ export class CompassCapstanGame {
     ctx.fillText('W', x + 12, y + height * 0.5);
     ctx.fillText('E', x + width - 12, y + height * 0.5);
     ctx.restore();
+  }
+
+  renderHarbor(ctx) {
+    if (!this.harbor) return;
+    const { x, y, radius, name } = this.harbor;
+
+    ctx.save();
+    // Named green ring
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(34, 197, 94, 0.12)';
+    ctx.fill();
+
+    ctx.font = '700 12px Oswald, Arial Narrow, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillStyle = '#4ade80';
+    ctx.fillText(name, x, y - radius - 8);
+    ctx.restore();
+  }
+
+  renderRocks(ctx) {
+    for (const rock of this.rocks) {
+      ctx.save();
+      ctx.translate(rock.x, rock.y);
+
+      // Faint outer circle
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, 0, rock.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Dark blue rock shape
+      ctx.fillStyle = '#0f2547';
+      ctx.strokeStyle = '#1e3a66';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      rock.vertices.forEach((v, i) => {
+        if (i === 0) ctx.moveTo(v.x, v.y);
+        else ctx.lineTo(v.x, v.y);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  renderHazards(ctx) {
+    for (const hazard of this.hazards) {
+      ctx.save();
+      ctx.translate(hazard.x, hazard.y);
+
+      ctx.strokeStyle = 'rgba(230, 57, 70, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, hazard.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#d92638';
+      ctx.beginPath();
+      ctx.arc(0, 0, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
   }
 
   renderWake(ctx) {

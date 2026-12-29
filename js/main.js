@@ -1,4 +1,5 @@
 import { CompassCapstanGame } from './game.js';
+import { LEVELS } from './levels.js';
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
@@ -49,6 +50,7 @@ speedBtns.forEach((btn) => {
 });
 
 const game = new CompassCapstanGame();
+game.loadLevel(LEVELS[0]);
 
 const keys = new Set();
 let pointerActive = false;
