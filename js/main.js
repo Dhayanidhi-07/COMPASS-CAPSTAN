@@ -699,13 +699,13 @@ function startIntroSequence() {
 
 function applySoundUi() {
   soundEngine.setMuted(!soundEnabled);
-  const label = soundEnabled ? 'SOUND: ON' : 'SOUND: OFF';
+  const label = soundEnabled ? '🔊 SOUND ON' : '🔇 SOUND OFF';
   [soundBtn, menuSoundBtn].forEach((btn) => {
     btn.setAttribute('aria-pressed', String(soundEnabled));
     btn.textContent = label;
   });
   hudSoundBtn.setAttribute('aria-pressed', String(soundEnabled));
-  hudSoundBtn.textContent = soundEnabled ? 'SOUND: ON' : 'SOUND';
+  hudSoundBtn.textContent = soundEnabled ? '🔊' : '🔇';
 }
 
 function toggleSound() {
@@ -719,6 +719,16 @@ function toggleSound() {
 }
 
 function refreshMenuCards() {
+  const rankEl = document.getElementById('menu-rank');
+  const coinsEl = document.getElementById('menu-coins');
+  const shipEl = document.getElementById('menu-ship');
+  if (rankEl) rankEl.textContent = `⚓ ${playerProfile.rank} (${playerProfile.xp} XP)`;
+  if (coinsEl) coinsEl.textContent = `🪙 ${playerProfile.coins}`;
+  if (shipEl) {
+    const shipObj = SHIPS.find((s) => s.id === playerProfile.selectedShip) || SHIPS[0];
+    shipEl.textContent = `🚢 ${shipObj.name}`;
+  }
+
   document.querySelectorAll('.level-card').forEach((card) => {
     const lvl = Number(card.dataset.level);
     const unlocked = lvl <= playerProfile.unlockedLevel;
@@ -830,13 +840,11 @@ function syncInput(dt) {
 }
 
 function updateHud() {
-  hudLevel.textContent = String(game.level).padStart(2, '0');
-  hudScore.textContent = String(game.score).padStart(4, '0');
+  hudLevel.textContent = `${game.level} / 30`;
+  hudScore.textContent = String(game.score);
 
-  const totalSec = Math.floor(game.timer);
-  const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
-  const secs = String(totalSec % 60).padStart(2, '0');
-  hudTimer.textContent = `${mins}:${secs}`;
+  const remaining = Number.isFinite(game.timeLimit) ? Math.max(0, Math.ceil(game.timeLimit - game.timer)) : Math.floor(game.timer);
+  hudTimer.textContent = `${remaining}s`;
 
   hudHullSegs.forEach((seg, idx) => {
     seg.classList.toggle('is-full', idx < game.hull);
