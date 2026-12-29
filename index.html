@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#08101e" />
+  <title>Compass Capstan (G1109) — Zero Mercy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <canvas id="game-canvas" aria-label="Compass Capstan 2D Ship Game"></canvas>
+
+    <header class="hud-top" aria-label="Game status">
+      <div class="hud-brand">
+        <span class="hud-code">G1109</span>
+        <span class="hud-studio">ZERO MERCY</span>
+      </div>
+      <div class="hud-metrics">
+        <div class="metric">
+          <span class="metric-label">HEADING</span>
+          <span id="hud-heading" class="metric-value">000°</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">KNOTS</span>
+          <span id="hud-speed" class="metric-value">0.0</span>
+        </div>
+      </div>
+    </header>
+
+    <main id="title-overlay" class="overlay" role="dialog" aria-labelledby="game-title">
+      <div class="overlay-card">
+        <p class="eyebrow">ZERO MERCY // G1109</p>
+        <h1 id="game-title" class="tall-heading">COMPASS CAPSTAN</h1>
+        <p class="subtitle">
+          Heave the capstan. Hold your heading. Survive the red-water swell.
+        </p>
+        <button id="start-btn" class="btn-primary" type="button">
+          SET SAIL
+        </button>
+        <p class="controls-hint">
+          Drag or use A / D &bull; W / S for throttle
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
