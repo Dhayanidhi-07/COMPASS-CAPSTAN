@@ -26,6 +26,7 @@ export class CompassCapstanGame {
     this.hazards = [];
     this.buoys = [];
     this.currents = [];
+    this.whirlpools = [];
     this.onWin = null;
     this.onLose = null;
     this.onTip = null;
@@ -106,6 +107,7 @@ export class CompassCapstanGame {
     this.hazards = levelData.hazards || [];
     this.buoys = (levelData.buoys || []).map((b) => ({ ...b, collected: false }));
     this.currents = levelData.currents || [];
+    this.whirlpools = levelData.whirlpools || [];
 
     // Precompute dark blue polygon vertices for each rock
     this.rocks = (levelData.rocks || []).map((rock, idx) => {
@@ -234,6 +236,21 @@ export class CompassCapstanGame {
         const rad = (c.angleDeg * Math.PI) / 180 - Math.PI / 2;
         this.ship.vx += Math.cos(rad) * c.force * dt;
         this.ship.vy += Math.sin(rad) * c.force * dt;
+      }
+    }
+
+    // Whirlpool pull (stronger near center; FULL speed can escape outer edge)
+    for (const w of this.whirlpools) {
+      const dx = w.x - this.ship.x;
+      const dy = w.y - this.ship.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < w.radius && dist > 1) {
+        const t = 1 - dist / w.radius;
+        const pull = w.pullStrength * (0.2 + 1.4 * t * t);
+        const nx = dx / dist;
+        const ny = dy / dist;
+        this.ship.vx += nx * pull * dt;
+        this.ship.vy += ny * pull * dt;
       }
     }
 
@@ -468,6 +485,7 @@ export class CompassCapstanGame {
     this.renderSeaGrid(ctx);
     this.renderWaveLines(ctx);
     this.renderCurrents(ctx);
+    this.renderWhirlpools(ctx);
     this.renderHarbor(ctx);
     this.renderBuoys(ctx);
     this.renderRocks(ctx);
@@ -550,6 +568,43 @@ export class CompassCapstanGame {
     ctx.fillText('W', x + 12, y + height * 0.5);
     ctx.fillText('E', x + width - 12, y + height * 0.5);
     ctx.restore();
+  }
+
+  renderWhirlpools(ctx) {
+    for (const w of this.whirlpools) {
+      ctx.save();
+      ctx.translate(w.x, w.y);
+
+      const grad = ctx.createRadialGradient(0, 0, 6, 0, 0, w.radius);
+      grad.addColorStop(0, 'rgba(230, 57, 70, 0.55)');
+      grad.addColorStop(0.45, 'rgba(168, 85, 247, 0.28)');
+      grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, w.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating swirl rings
+      ctx.rotate(this.elapsed * 1.8);
+      for (let r = w.radius * 0.85; r >= 20; r -= 24) {
+        ctx.strokeStyle = r < w.radius * 0.45 ? 'rgba(230, 57, 70, 0.6)' : 'rgba(192, 132, 252, 0.45)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 1.35);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+
+      // MAELSTROM label
+      ctx.save();
+      ctx.font = '700 11px Oswald, Arial Narrow, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = '#e879f9';
+      ctx.fillText('MAELSTROM', w.x, w.y - w.radius * 0.55);
+      ctx.restore();
+    }
   }
 
   renderCurrents(ctx) {

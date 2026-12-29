@@ -34,6 +34,10 @@ export const LEVELS = [
       { x: 660, y: 420, width: 170, height: 110, angleDeg: 90, force: 95 },
       { x: 1000, y: 240, width: 180, height: 110, angleDeg: 135, force: 105 },
     ],
+    whirlpools: [
+      { x: 460, y: 540, radius: 115, pullStrength: 220 },
+      { x: 1120, y: 690, radius: 125, pullStrength: 230 },
+    ],
     rocks: [
       { x: 480, y: 720, radius: 34 },
       { x: 640, y: 520, radius: 42 },
