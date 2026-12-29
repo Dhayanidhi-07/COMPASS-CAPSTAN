@@ -89,6 +89,8 @@ const DEFAULT_SAVE = {
   selectedShip: 'classic-explorer',
   upgrades: { hull: 0, engine: 0, rudder: 0, ability: 0 },
   modeRecords: {},
+  stats: { wins: 0, chests: 0, bosses: 0, untouchable: 0 },
+  missionsClaimed: {},
   soundEnabled: false,
 };
 
@@ -104,6 +106,8 @@ function loadSave() {
       bestScores: { ...DEFAULT_SAVE.bestScores, ...(parsed.bestScores || {}) },
       upgrades: { ...DEFAULT_SAVE.upgrades, ...(parsed.upgrades || {}) },
       modeRecords: { ...DEFAULT_SAVE.modeRecords, ...(parsed.modeRecords || {}) },
+      stats: { ...DEFAULT_SAVE.stats, ...(parsed.stats || {}) },
+      missionsClaimed: { ...DEFAULT_SAVE.missionsClaimed, ...(parsed.missionsClaimed || {}) },
       ships: Array.isArray(parsed.ships) && parsed.ships.length ? parsed.ships : ['sloop'],
     };
   } catch {
@@ -126,6 +130,93 @@ game.loadLevel(LEVELS[0]);
 const initialShip = SHIPS.find((s) => s.id === playerProfile.selectedShip) || SHIPS[0];
 game.setShip(initialShip);
 game.setUpgrades(playerProfile.upgrades);
+
+const missionBtn = document.getElementById('mission-btn');
+const missionOverlay = document.getElementById('mission-overlay');
+const dailyMissionsList = document.getElementById('daily-missions-list');
+const badgesList = document.getElementById('badges-list');
+const missionBackBtn = document.getElementById('mission-back-btn');
+
+const DAILY_MISSIONS = [
+  { id: 'm-voyage', name: 'SAIL 1 VOYAGE', target: 1, getVal: () => playerProfile.stats.wins, coins: 75, xp: 50 },
+  { id: 'm-chests', name: 'OPEN 2 CHESTS', target: 2, getVal: () => playerProfile.stats.chests, coins: 100, xp: 80 },
+  { id: 'm-boss', name: 'DEFEAT 1 BOSS', target: 1, getVal: () => playerProfile.stats.bosses, coins: 150, xp: 120 },
+];
+
+const BADGES = [
+  { id: 'b-first', name: 'FIRST VOYAGE', desc: 'Win 1 level', target: 1, getVal: () => playerProfile.stats.wins },
+  { id: 'b-treasure', name: 'TREASURE HUNTER', desc: 'Open 3 chests', target: 3, getVal: () => playerProfile.stats.chests },
+  { id: 'b-boss', name: 'BOSS SLAYER', desc: 'Defeat 1 boss', target: 1, getVal: () => playerProfile.stats.bosses },
+  { id: 'b-untouchable', name: 'UNTOUCHABLE', desc: 'Win with 3 stars', target: 1, getVal: () => playerProfile.stats.untouchable },
+  { id: 'b-fleet', name: 'FLEET ADMIRAL', desc: 'Own all 4 ships', target: 4, getVal: () => playerProfile.ships.length },
+  { id: 'b-zero', name: 'ZERO MERCY', desc: 'Unlock Sector 06+', target: 6, getVal: () => playerProfile.unlockedLevel },
+];
+
+function renderMissionsAndBadges() {
+  dailyMissionsList.innerHTML = '';
+  DAILY_MISSIONS.forEach((m) => {
+    const val = Math.min(m.target, m.getVal());
+    const done = val >= m.target;
+    const claimed = Boolean(playerProfile.missionsClaimed[m.id]);
+
+    const card = document.createElement('div');
+    card.className = `ship-card${claimed ? ' is-selected' : ''}`;
+    card.innerHTML = `
+      <div class="ship-info">
+        <span class="ship-name">${done ? '✓ ' : ''}${m.name} (${val}/${m.target})</span>
+        <span class="ship-stats">+${m.coins} Coins • +${m.xp} XP</span>
+      </div>
+    `;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-ship';
+    if (claimed) {
+      btn.textContent = '✓ CLAIMED';
+      btn.disabled = true;
+    } else if (done) {
+      btn.textContent = 'CLAIM';
+      btn.addEventListener('click', () => {
+        playerProfile.coins += m.coins;
+        playerProfile.xp += m.xp;
+        playerProfile.missionsClaimed[m.id] = true;
+        writeSave(playerProfile);
+        renderMissionsAndBadges();
+      });
+    } else {
+      btn.textContent = 'LOCKED';
+      btn.disabled = true;
+    }
+    card.appendChild(btn);
+    dailyMissionsList.appendChild(card);
+  });
+
+  badgesList.innerHTML = '';
+  BADGES.forEach((b) => {
+    const val = Math.min(b.target, b.getVal());
+    const unlocked = val >= b.target;
+    const card = document.createElement('div');
+    card.className = `ship-card${unlocked ? ' is-selected' : ''}`;
+    card.innerHTML = `
+      <div class="ship-info">
+        <span class="ship-name">${unlocked ? '✓ ' : '🔒 '}${b.name}</span>
+        <span class="ship-stats">${b.desc} • ${val}/${b.target}</span>
+      </div>
+      <span class="level-badge ${unlocked ? 'badge-ready' : 'badge-locked'}">${unlocked ? '✓' : 'LOCK'}</span>
+    `;
+    badgesList.appendChild(card);
+  });
+}
+
+missionBtn.addEventListener('click', () => {
+  overlay.classList.add('is-hidden');
+  renderMissionsAndBadges();
+  missionOverlay.classList.remove('is-hidden');
+});
+
+missionBackBtn.addEventListener('click', () => {
+  missionOverlay.classList.add('is-hidden');
+  overlay.classList.remove('is-hidden');
+});
 
 const modesBtn = document.getElementById('modes-btn');
 const modesOverlay = document.getElementById('modes-overlay');
@@ -484,6 +575,10 @@ function returnToMainMenu() {
 game.onWin = (result) => {
   playerProfile.coins += result.coins;
   playerProfile.xp += result.xp;
+  playerProfile.stats.wins += 1;
+  playerProfile.stats.chests += game.chests.filter((c) => c.collected).length;
+  if (game.boss && game.boss.defeated) playerProfile.stats.bosses += 1;
+  if (result.stars === 3) playerProfile.stats.untouchable += 1;
   const lvlKey = String(game.level);
   playerProfile.stars[lvlKey] = Math.max(playerProfile.stars[lvlKey] || 0, result.stars);
   playerProfile.bestScores[lvlKey] = Math.max(playerProfile.bestScores[lvlKey] || 0, result.totalScore);
