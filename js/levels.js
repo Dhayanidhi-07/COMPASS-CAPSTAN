@@ -360,6 +360,30 @@ const CAMPAIGN_LEVELS_1_TO_5 = {
   },
 };
 
+const LEVEL_NAMES = {
+  10: ['IRON KRAKEN GATE', 'IRON CITADEL'],
+  11: ['FOGBOUND ARCHIPELAGO', 'LANTERN COVE'],
+  12: ['DRIFTWOOD PASSAGE', 'DRIFTWOOD QUAY'],
+  13: ['CORAL LABYRINTH', 'CORAL HAVEN'],
+  14: ['THUNDERHEAD RUN', 'LIGHTNING PIER'],
+  15: ['TEMPEST LEVIATHAN', 'STORM CITADEL'],
+  16: ['SUNKEN TRENCH', 'ABYSSAL DOCK'],
+  17: ['SIREN EDDY', 'SIREN LANDING'],
+  18: ['VORTEX CHANNEL', 'VORTEX QUAY'],
+  19: ['BLACKWATER REACH', 'BLACKWATER PORT'],
+  20: ['MAELSTROM SOVEREIGN', 'MAELSTROM CITADEL'],
+  21: ['PHANTOM MIST', 'GHOST HARBOR'],
+  22: ['SHIMMERING SHOALS', 'MIRROR QUAY'],
+  23: ['FALSE HORIZON', 'HORIZON DOCK'],
+  24: ['DECEIVER STRAIT', 'VERITAS PORT'],
+  25: ['MIRAGE EMPEROR', 'MIRAGE CITADEL'],
+  26: ['OBSIDIAN REEF', 'OBSIDIAN QUAY'],
+  27: ['BLOODTIDE NARROWS', 'CRIMSON ANCHORAGE'],
+  28: ['DOOMSCROLL GALE', 'IRONCLAD PORT'],
+  29: ['ZERO MERCY GAUNTLET', 'CAPSTAN KEEP'],
+  30: ['THE ABYSSAL CROWN', 'ZERO MERCY CITADEL'],
+};
+
 function buildLevel(id) {
   const worldIdx = Math.floor((id - 1) / 5);
   const stage = ((id - 1) % 5) + 1;
@@ -374,22 +398,28 @@ function buildLevel(id) {
     };
   }
 
+  const isBoss = id % 5 === 0;
+  const [customName, customHarbor] = LEVEL_NAMES[id] || [`${worldName} ${stage}`, 'PORT CAPSTAN'];
+  const worldW = isBoss ? 2200 : 1750 + worldIdx * 80;
+  const worldH = isBoss ? 1400 : 1150 + worldIdx * 50;
+
   return {
     id,
     worldId: worldIdx + 1,
-    name: `SECTOR ${String(id).padStart(2, '0')}: ${worldName} ${stage}`,
-    tip:
-      id === 1
-        ? 'Navigate past the dark reefs and reach Port Capstan before time runs out.'
-        : `Clear ${worldName} Stage ${stage} and dock at the green harbor.`,
-    hazardsSummary: `${5 + stage} Reefs • ${2 + worldIdx} Hazards`,
-    reward: `${120 + id * 15} Coins • ${100 + id * 10} XP`,
+    isBoss,
+    name: `SECTOR ${String(id).padStart(2, '0')}: ${isBoss ? 'BOSS — ' : ''}${customName}`,
+    tip: isBoss
+      ? `Boss Sector! Survive the gauntlet and dock at ${customHarbor}.`
+      : `Navigate ${customName} and dock at ${customHarbor}.`,
+    hazardsSummary: `${5 + stage} Reefs • ${2 + worldIdx} Hazards${isBoss ? ' • BOSS' : ''}`,
+    reward: `${140 + id * 15} Coins • ${110 + id * 10} XP`,
     shipAbility: 'Capstan Boost: Emergency Speed & Shield',
-    worldWidth: 1600,
-    worldHeight: 1100,
-    timeLimit: Math.max(55, 95 - worldIdx * 5 - stage * 2),
-    start: { x: 240, y: 860, angleDeg: 45 },
-    harbor: { x: 1340, y: 220, radius: 44, name: 'PORT CAPSTAN' },
+    worldWidth: worldW,
+    worldHeight: worldH,
+    // Verified finishable in time: ~1900px diagonal at 125+ px/s takes ~15-20s; 85-120s gives ample margin
+    timeLimit: isBoss ? 120 : Math.max(85, 105 - worldIdx * 3),
+    start: { x: 240, y: worldH - 240, angleDeg: 45 },
+    harbor: { x: worldW - 260, y: 220, radius: 44, name: customHarbor },
     routeDotted: id === 1,
     buoys: [
       { x: 380, y: 760, points: 100, tip: id === 1 ? 'HEADING TIP: Steer 045° NORTHEAST toward the strait.' : null },
