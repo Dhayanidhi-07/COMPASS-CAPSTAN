@@ -7,6 +7,12 @@ export class CompassCapstanGame {
     this.height = 0;
     this.elapsed = 0;
     this.isRunning = false;
+    this.isPaused = false;
+
+    this.level = 1;
+    this.score = 0;
+    this.timer = 0;
+    this.hull = 3;
 
     this.world = {
       width: 2400,
@@ -34,8 +40,9 @@ export class CompassCapstanGame {
       targetAngle: -Math.PI / 2,
       angularVelocity: 0,
       speed: 0,
-      maxSpeed: 240,
-      thrust: 260,
+      speedMode: 'half',
+      maxSpeed: 120,
+      thrust: 150,
       drag: 0.92, // Water drag per frame-normalized second
       wakeTimer: 0,
     };
@@ -75,7 +82,50 @@ export class CompassCapstanGame {
 
   start() {
     this.isRunning = true;
-    this.ship.speed = 90;
+    this.isPaused = false;
+    this.setSpeedMode('half');
+  }
+
+  pause() {
+    if (this.isRunning) {
+      this.isPaused = true;
+    }
+  }
+
+  resume() {
+    this.isPaused = false;
+  }
+
+  restart() {
+    this.score = 0;
+    this.timer = 0;
+    this.hull = 3;
+    this.ship.x = this.world.width * 0.5;
+    this.ship.y = this.world.height * 0.5;
+    this.ship.vx = 0;
+    this.ship.vy = 0;
+    this.ship.angle = -Math.PI / 2;
+    this.ship.targetAngle = -Math.PI / 2;
+    this.ship.angularVelocity = 0;
+    this.wakeParticles = [];
+    this.isPaused = false;
+    this.isRunning = true;
+    this.setSpeedMode('half');
+    this.updateCamera(1);
+  }
+
+  setSpeedMode(mode) {
+    this.ship.speedMode = mode;
+    if (mode === 'anchor') {
+      this.ship.thrust = 0;
+      this.ship.maxSpeed = 0;
+    } else if (mode === 'half') {
+      this.ship.thrust = 150;
+      this.ship.maxSpeed = 120;
+    } else if (mode === 'full') {
+      this.ship.thrust = 300;
+      this.ship.maxSpeed = 260;
+    }
   }
 
   setInput(steer, throttle) {
@@ -84,6 +134,8 @@ export class CompassCapstanGame {
   }
 
   update(dt) {
+    if (this.isPaused) return;
+
     this.elapsed += dt;
 
     if (!this.isRunning) {
@@ -91,6 +143,8 @@ export class CompassCapstanGame {
       this.ship.angle = -Math.PI / 2 + Math.sin(this.elapsed * 1.2) * 0.05;
       return;
     }
+
+    this.timer += dt;
 
     // Gradual boat-like turning toward chosen targetAngle
     const angleDiff = Math.atan2(
@@ -104,20 +158,24 @@ export class CompassCapstanGame {
     this.ship.angle += this.ship.angularVelocity * dt;
 
     // Thrust + water drag
-    const accel = (0.35 + Math.max(0, this.input.throttle) * 0.65 - Math.max(0, -this.input.throttle) * 0.25) * this.ship.thrust;
+    const accel = this.ship.thrust;
     this.ship.vx += Math.cos(this.ship.angle) * accel * dt;
     this.ship.vy += Math.sin(this.ship.angle) * accel * dt;
 
-    const dragFactor = Math.exp(-1.45 * dt);
+    const dragFactor = Math.exp((this.ship.speedMode === 'anchor' ? -3.2 : -1.45) * dt);
     this.ship.vx *= dragFactor;
     this.ship.vy *= dragFactor;
 
     this.ship.speed = Math.hypot(this.ship.vx, this.ship.vy);
-    if (this.ship.speed > this.ship.maxSpeed) {
+    if (this.ship.maxSpeed > 0 && this.ship.speed > this.ship.maxSpeed) {
       const scale = this.ship.maxSpeed / this.ship.speed;
       this.ship.vx *= scale;
       this.ship.vy *= scale;
       this.ship.speed = this.ship.maxSpeed;
+    } else if (this.ship.speedMode === 'anchor' && this.ship.speed < 3) {
+      this.ship.vx = 0;
+      this.ship.vy = 0;
+      this.ship.speed = 0;
     }
 
     this.ship.x += this.ship.vx * dt;

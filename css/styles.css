@@ -64,65 +64,144 @@ body {
   top: 0;
   left: 0;
   right: 0;
-  padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+  padding: max(10px, env(safe-area-inset-top)) 12px 10px;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
+  gap: 8px;
   pointer-events: none;
-  z-index: 10;
+  z-index: 12;
 }
 
-.hud-brand {
+.hud-stats {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.hud-code {
-  font-family: var(--font-display);
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--red-500);
-}
-
-.hud-studio {
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--steel-100);
-}
-
-.hud-metrics {
-  display: flex;
-  gap: 14px;
-  background: rgba(8, 16, 30, 0.78);
+  align-items: center;
+  gap: 12px;
+  background: rgba(8, 16, 30, 0.85);
   border: 1px solid rgba(230, 57, 70, 0.4);
   border-radius: 8px;
-  padding: 6px 12px;
+  padding: 6px 10px;
   backdrop-filter: blur(6px);
 }
 
 .metric {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
 }
 
 .metric-label {
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   color: var(--steel-300);
 }
 
 .metric-value {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: var(--steel-100);
   font-variant-numeric: tabular-nums;
+}
+
+.hull-bar {
+  display: flex;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.hull-seg {
+  width: 14px;
+  height: 8px;
+  border-radius: 2px;
+  background: rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.hull-seg.is-full {
+  background: var(--red-500);
+  border-color: #fca5a5;
+  box-shadow: 0 0 6px var(--red-glow);
+}
+
+.hud-actions {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.btn-hud {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid rgba(230, 57, 70, 0.45);
+  border-radius: 6px;
+  background: rgba(15, 29, 54, 0.88);
+  color: var(--steel-100);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 100ms ease, background-color 120ms ease;
+}
+
+.btn-hud:active {
+  transform: scale(0.95);
+  background: var(--red-600);
+}
+
+.btn-hud[aria-pressed='true'] {
+  background: var(--red-600);
+  border-color: var(--red-500);
+}
+
+/* Gold-bordered Tip Card */
+.tip-card {
+  position: absolute;
+  top: max(68px, calc(env(safe-area-inset-top) + 58px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 420px);
+  padding: 10px 14px;
+  background: rgba(8, 16, 30, 0.92);
+  border: 2px solid #facc15;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 16px rgba(250, 204, 21, 0.22);
+  text-align: center;
+  z-index: 11;
+  pointer-events: none;
+  transition: opacity 300ms ease, visibility 300ms ease;
+}
+
+.tip-card.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.tip-title {
+  display: block;
+  font-size: 0.95rem;
+  color: #facc15;
+  letter-spacing: 0.1em;
+  margin-bottom: 3px;
+}
+
+.tip-body {
+  font-size: 0.78rem;
+  color: var(--steel-100);
+  line-height: 1.35;
+}
+
+.pause-card {
+  max-width: 340px;
+}
+
+.pause-heading {
+  font-size: 2.2rem;
+  color: var(--steel-100);
+  margin-bottom: 18px;
 }
 
 /* Helm Controls (Bottom Bar) */
@@ -244,6 +323,42 @@ body {
   border-radius: 50%;
   background: var(--steel-100);
   pointer-events: none;
+}
+
+.throttle-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.btn-speed {
+  min-width: 78px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 8px;
+  background: rgba(15, 29, 54, 0.88);
+  color: var(--steel-300);
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  touch-action: none;
+  transition: transform 100ms ease, background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.btn-speed:active {
+  transform: scale(0.95);
+}
+
+.btn-speed.is-active {
+  background: #2563eb;
+  border-color: #60a5fa;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(37, 99, 235, 0.55);
 }
 
 /* Intro Sequence */

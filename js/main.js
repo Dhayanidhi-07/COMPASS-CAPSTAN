@@ -12,13 +12,41 @@ const menuSoundBtn = document.getElementById('menu-sound-btn');
 const replayIntroBtn = document.getElementById('replay-intro-btn');
 const overlay = document.getElementById('title-overlay');
 const startBtn = document.getElementById('start-btn');
-const hudHeading = document.getElementById('hud-heading');
-const hudSpeed = document.getElementById('hud-speed');
+const hudLevel = document.getElementById('hud-level');
+const hudScore = document.getElementById('hud-score');
+const hudTimer = document.getElementById('hud-timer');
+const hudHullSegs = document.querySelectorAll('#hud-hull .hull-seg');
+const hudSoundBtn = document.getElementById('hud-sound-btn');
+const hudRestartBtn = document.getElementById('hud-restart-btn');
+const hudPauseBtn = document.getElementById('hud-pause-btn');
+const tipCard = document.getElementById('tip-card');
+const pauseOverlay = document.getElementById('pause-overlay');
+const resumeBtn = document.getElementById('resume-btn');
+const pauseRestartBtn = document.getElementById('pause-restart-btn');
+const mainMenuBtn = document.getElementById('main-menu-btn');
 const headingReadout = document.getElementById('heading-readout');
 const ccwBtn = document.getElementById('ccw-btn');
 const cwBtn = document.getElementById('cw-btn');
 const compassDial = document.getElementById('compass-dial');
 const dialNeedle = document.getElementById('dial-needle');
+const speedBtns = document.querySelectorAll('.btn-speed');
+
+const speedOrder = ['anchor', 'half', 'full'];
+let currentSpeedMode = 'half';
+
+function applySpeedMode(mode) {
+  currentSpeedMode = mode;
+  game.setSpeedMode(mode);
+  speedBtns.forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.speed === mode);
+  });
+}
+
+speedBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    applySpeedMode(btn.dataset.speed);
+  });
+});
 
 const game = new CompassCapstanGame();
 
@@ -48,6 +76,17 @@ resizeCanvas();
 
 // Keyboard controls
 window.addEventListener('keydown', (e) => {
+  if (!keys.has(e.code)) {
+    if ((e.code === 'KeyP' || e.code === 'Escape') && game.isRunning) {
+      togglePause();
+    } else if (e.code === 'KeyW' || e.code === 'ArrowUp') {
+      const idx = speedOrder.indexOf(currentSpeedMode);
+      if (idx < speedOrder.length - 1) applySpeedMode(speedOrder[idx + 1]);
+    } else if (e.code === 'KeyS' || e.code === 'ArrowDown') {
+      const idx = speedOrder.indexOf(currentSpeedMode);
+      if (idx > 0) applySpeedMode(speedOrder[idx - 1]);
+    }
+  }
   keys.add(e.code);
 });
 
@@ -81,9 +120,52 @@ function releasePointer() {
 canvas.addEventListener('pointerup', releasePointer);
 canvas.addEventListener('pointercancel', releasePointer);
 
+let tipTimer = null;
+
+function showTipCard() {
+  tipCard.classList.remove('is-hidden');
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(() => {
+    tipCard.classList.add('is-hidden');
+  }, 4500);
+}
+
+function togglePause() {
+  if (!game.isRunning) return;
+  if (game.isPaused) {
+    game.resume();
+    pauseOverlay.classList.add('is-hidden');
+  } else {
+    game.pause();
+    pauseOverlay.classList.remove('is-hidden');
+  }
+}
+
+function restartGame() {
+  pauseOverlay.classList.add('is-hidden');
+  game.restart();
+  applySpeedMode('half');
+  showTipCard();
+}
+
 startBtn.addEventListener('click', () => {
   overlay.classList.add('is-hidden');
   game.start();
+  applySpeedMode('half');
+  showTipCard();
+});
+
+hudPauseBtn.addEventListener('click', togglePause);
+resumeBtn.addEventListener('click', togglePause);
+hudRestartBtn.addEventListener('click', restartGame);
+pauseRestartBtn.addEventListener('click', restartGame);
+
+mainMenuBtn.addEventListener('click', () => {
+  game.isRunning = false;
+  game.isPaused = false;
+  pauseOverlay.classList.add('is-hidden');
+  tipCard.classList.add('is-hidden');
+  overlay.classList.remove('is-hidden');
 });
 
 // Intro sequence & synthesized sound
@@ -154,6 +236,8 @@ function toggleSound() {
     btn.setAttribute('aria-pressed', String(soundEnabled));
     btn.textContent = label;
   });
+  hudSoundBtn.setAttribute('aria-pressed', String(soundEnabled));
+  hudSoundBtn.textContent = soundEnabled ? 'SOUND: ON' : 'SOUND';
   if (soundEnabled) {
     playIntroTone(220, 0.18);
   }
@@ -161,6 +245,7 @@ function toggleSound() {
 
 soundBtn.addEventListener('click', toggleSound);
 menuSoundBtn.addEventListener('click', toggleSound);
+hudSoundBtn.addEventListener('click', toggleSound);
 
 skipIntroBtn.addEventListener('click', finishIntro);
 
@@ -238,9 +323,17 @@ function syncInput(dt) {
 }
 
 function updateHud() {
-  const heading = String(game.getHeadingDegrees()).padStart(3, '0');
-  hudHeading.textContent = `${heading}°`;
-  hudSpeed.textContent = game.getKnots();
+  hudLevel.textContent = String(game.level).padStart(2, '0');
+  hudScore.textContent = String(game.score).padStart(4, '0');
+
+  const totalSec = Math.floor(game.timer);
+  const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+  const secs = String(totalSec % 60).padStart(2, '0');
+  hudTimer.textContent = `${mins}:${secs}`;
+
+  hudHullSegs.forEach((seg, idx) => {
+    seg.classList.toggle('is-full', idx < game.hull);
+  });
 
   const targetDeg = game.getTargetHeadingDegrees();
   const targetStr = String(targetDeg).padStart(3, '0');
