@@ -65,18 +65,61 @@
     </section>
 
     <main id="title-overlay" class="overlay is-hidden" role="dialog" aria-labelledby="game-title">
-      <div class="overlay-card">
+      <div class="overlay-card menu-card">
         <p class="eyebrow">ZERO MERCY // G1109</p>
         <h1 id="game-title" class="tall-heading">COMPASS CAPSTAN</h1>
-        <p class="subtitle">
-          Heave the capstan. Hold your heading. Survive the red-water swell.
-        </p>
-        <button id="start-btn" class="btn-primary" type="button">
-          SET SAIL
-        </button>
-        <p class="controls-hint">
-          Drag or use A / D &bull; W / S for throttle
-        </p>
+
+        <section class="level-cards" aria-label="Campaign Levels">
+          <button class="level-card is-ready" type="button" data-level="1">
+            <div class="level-card-top">
+              <span class="level-num">SECTOR 01</span>
+              <span class="level-badge badge-ready">READY</span>
+            </div>
+            <div class="level-name tall-heading">RED SWELL</div>
+            <div class="level-score">BEST SCORE: <span data-best-score="1">0000</span></div>
+          </button>
+
+          <button class="level-card is-locked" type="button" data-level="2" disabled>
+            <div class="level-card-top">
+              <span class="level-num">SECTOR 02</span>
+              <span class="level-badge badge-locked">LOCKED</span>
+            </div>
+            <div class="level-name tall-heading">IRON STRAIT</div>
+            <div class="level-score">BEST SCORE: <span data-best-score="2">0000</span></div>
+          </button>
+
+          <button class="level-card is-locked" type="button" data-level="3" disabled>
+            <div class="level-card-top">
+              <span class="level-num">SECTOR 03</span>
+              <span class="level-badge badge-locked">LOCKED</span>
+            </div>
+            <div class="level-name tall-heading">CAPSTAN ABYSS</div>
+            <div class="level-score">BEST SCORE: <span data-best-score="3">0000</span></div>
+          </button>
+        </section>
+
+        <div class="menu-actions">
+          <button id="start-btn" class="btn-primary" type="button">
+            PLAY CAMPAIGN
+          </button>
+
+          <div class="menu-grid">
+            <button id="world-map-btn" class="btn-menu" type="button">WORLD MAP (30)</button>
+            <button id="modes-btn" class="btn-menu" type="button">MODES</button>
+            <button id="shipyard-btn" class="btn-menu" type="button">SHIPYARD</button>
+            <button id="mission-btn" class="btn-menu" type="button">MISSION</button>
+            <button id="menu-sound-btn" class="btn-menu" type="button" aria-pressed="false">SOUND: OFF</button>
+            <button id="replay-intro-btn" class="btn-menu" type="button">INTRO</button>
+          </div>
+        </div>
+
+        <footer class="controls-footer" aria-label="Controls">
+          <p class="controls-title">CONTROLS</p>
+          <p class="controls-hint">
+            TOUCH: Drag anywhere to steer &amp; throttle<br />
+            KEYBOARD: A / D or &larr; / &rarr; Steer &bull; W / S or &uarr; / &darr; Throttle
+          </p>
+        </footer>
       </div>
     </main>
   </div>

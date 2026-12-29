@@ -8,6 +8,8 @@ const introStep2 = document.getElementById('intro-step-2');
 const introStep3 = document.getElementById('intro-step-3');
 const soundBtn = document.getElementById('sound-btn');
 const skipIntroBtn = document.getElementById('skip-intro-btn');
+const menuSoundBtn = document.getElementById('menu-sound-btn');
+const replayIntroBtn = document.getElementById('replay-intro-btn');
 const overlay = document.getElementById('title-overlay');
 const startBtn = document.getElementById('start-btn');
 const hudHeading = document.getElementById('hud-heading');
@@ -140,16 +142,32 @@ function startIntroSequence() {
   introTimers.push(setTimeout(finishIntro, 7300));
 }
 
-soundBtn.addEventListener('click', () => {
+function toggleSound() {
   soundEnabled = !soundEnabled;
-  soundBtn.setAttribute('aria-pressed', String(soundEnabled));
-  soundBtn.textContent = soundEnabled ? 'SOUND: ON' : 'SOUND: OFF';
+  const label = soundEnabled ? 'SOUND: ON' : 'SOUND: OFF';
+  [soundBtn, menuSoundBtn].forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(soundEnabled));
+    btn.textContent = label;
+  });
   if (soundEnabled) {
     playIntroTone(220, 0.18);
   }
-});
+}
+
+soundBtn.addEventListener('click', toggleSound);
+menuSoundBtn.addEventListener('click', toggleSound);
 
 skipIntroBtn.addEventListener('click', finishIntro);
+
+replayIntroBtn.addEventListener('click', () => {
+  introTimers.forEach((id) => clearTimeout(id));
+  introTimers.length = 0;
+  [introStep1, introStep2, introStep3].forEach((el) => el.classList.remove('is-active'));
+  introFinished = false;
+  overlay.classList.add('is-hidden');
+  introOverlay.classList.remove('is-hidden');
+  startIntroSequence();
+});
 
 startIntroSequence();
 
