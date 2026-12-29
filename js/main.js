@@ -572,26 +572,31 @@ game.onHit = () => soundEngine.playHit();
 game.onCollect = () => soundEngine.playBuoy();
 
 game.onWin = (result) => {
-  soundEngine.playWin();
-  playerProfile.coins += result.coins;
-  playerProfile.xp += result.xp;
-  playerProfile.stats.wins += 1;
-  playerProfile.stats.chests += game.chests.filter((c) => c.collected).length;
-  if (game.boss && game.boss.defeated) playerProfile.stats.bosses += 1;
-  if (result.stars === 3) playerProfile.stats.untouchable += 1;
-  const lvlKey = String(game.level);
-  playerProfile.stars[lvlKey] = Math.max(playerProfile.stars[lvlKey] || 0, result.stars);
-  playerProfile.bestScores[lvlKey] = Math.max(playerProfile.bestScores[lvlKey] || 0, result.totalScore);
-  if (game.activeMode && game.activeMode !== 'campaign') {
-    playerProfile.modeRecords[game.activeMode] = Math.max(
-      playerProfile.modeRecords[game.activeMode] || 0,
-      result.totalScore
-    );
-  } else {
-    playerProfile.unlockedLevel = Math.max(playerProfile.unlockedLevel, game.level + 1);
+  try {
+    soundEngine.playWin();
+    playerProfile.coins += result.coins;
+    playerProfile.xp += result.xp;
+    playerProfile.stats = playerProfile.stats || { wins: 0, chests: 0, bosses: 0, untouchable: 0 };
+    playerProfile.stats.wins += 1;
+    playerProfile.stats.chests += game.chests.filter((c) => c.collected).length;
+    if (game.boss && game.boss.defeated) playerProfile.stats.bosses += 1;
+    if (result.stars === 3) playerProfile.stats.untouchable += 1;
+    const lvlKey = String(game.level);
+    playerProfile.stars[lvlKey] = Math.max(playerProfile.stars[lvlKey] || 0, result.stars);
+    playerProfile.bestScores[lvlKey] = Math.max(playerProfile.bestScores[lvlKey] || 0, result.totalScore);
+    if (game.activeMode && game.activeMode !== 'campaign') {
+      playerProfile.modeRecords[game.activeMode] = Math.max(
+        playerProfile.modeRecords[game.activeMode] || 0,
+        result.totalScore
+      );
+    } else {
+      playerProfile.unlockedLevel = Math.max(playerProfile.unlockedLevel, game.level + 1);
+    }
+    writeSave(playerProfile);
+    refreshMenuCards();
+  } catch (err) {
+    console.error('onWin error:', err);
   }
-  writeSave(playerProfile);
-  refreshMenuCards();
   winStars.textContent = '★'.repeat(result.stars) + '☆'.repeat(3 - result.stars);
   winBonuses.textContent = `+${result.bonuses}`;
   winCoins.textContent = `+${result.coins}`;
