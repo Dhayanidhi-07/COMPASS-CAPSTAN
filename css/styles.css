@@ -257,6 +257,70 @@ body {
   font-size: 1.15rem;
 }
 
+.shipyard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+  max-height: 48dvh;
+  overflow-y: auto;
+}
+
+.ship-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(5, 11, 20, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  text-align: left;
+}
+
+.ship-card.is-selected {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.1);
+}
+
+.ship-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ship-name {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  color: var(--steel-100);
+  letter-spacing: 0.06em;
+}
+
+.ship-stats {
+  font-size: 0.68rem;
+  color: var(--steel-300);
+}
+
+.btn-ship {
+  min-width: 92px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(230, 57, 70, 0.55);
+  background: var(--red-600);
+  color: var(--steel-100);
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.btn-ship:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Helm Controls (Bottom Bar) */
 .helm-controls {
   position: absolute;

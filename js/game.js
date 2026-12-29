@@ -59,7 +59,14 @@ export class CompassCapstanGame {
       y: 0,
     };
 
-    this.ship = {
+    this.shipConfig = {
+      id: 'classic-explorer',
+      hull: 3,
+      maxSpeed: 125,
+      turnSpeed: 2.4,
+      color: '#f8fafc',
+      accent: '#e63946',
+    };
       x: this.world.width * 0.5,
       y: this.world.height * 0.5,
       vx: 0,
@@ -106,6 +113,11 @@ export class CompassCapstanGame {
     this.arena.y = Math.floor((height - this.arena.height) * 0.5);
 
     this.updateCamera(1);
+  }
+
+  setShip(shipData) {
+    this.shipConfig = { ...shipData };
+    this.hull = shipData.hull;
   }
 
   loadLevel(levelData) {
@@ -977,8 +989,8 @@ export class CompassCapstanGame {
     ctx.translate(this.ship.x, this.ship.y);
     ctx.rotate(this.ship.angle);
 
-    // Small white hull
-    ctx.fillStyle = '#f8fafc';
+    // Small ship hull (chosen ship color & accent)
+    ctx.fillStyle = this.shipConfig.color || '#f8fafc';
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -990,8 +1002,8 @@ export class CompassCapstanGame {
     ctx.fill();
     ctx.stroke();
 
-    // Red center
-    ctx.fillStyle = '#e63946';
+    // Accent center
+    ctx.fillStyle = this.shipConfig.accent || '#e63946';
     ctx.beginPath();
     ctx.arc(-1, 0, 3.6, 0, Math.PI * 2);
     ctx.fill();

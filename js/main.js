@@ -1,5 +1,6 @@
 import { CompassCapstanGame } from './game.js';
 import { LEVELS } from './levels.js';
+import { SHIPS } from './ships.js';
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
@@ -84,7 +85,8 @@ const DEFAULT_SAVE = {
   stars: {},
   bestScores: {},
   unlockedLevel: 1,
-  ships: ['sloop'],
+  ships: ['classic-explorer'],
+  selectedShip: 'classic-explorer',
   upgrades: { hull: 0, engine: 0, rudder: 0 },
   soundEnabled: false,
 };
@@ -119,6 +121,76 @@ let playerProfile = loadSave();
 
 const game = new CompassCapstanGame();
 game.loadLevel(LEVELS[0]);
+const initialShip = SHIPS.find((s) => s.id === playerProfile.selectedShip) || SHIPS[0];
+game.setShip(initialShip);
+
+const shipyardBtn = document.getElementById('shipyard-btn');
+const shipyardOverlay = document.getElementById('shipyard-overlay');
+const shipyardCoins = document.getElementById('shipyard-coins');
+const shipyardList = document.getElementById('shipyard-list');
+const shipyardBackBtn = document.getElementById('shipyard-back-btn');
+
+function renderShipyard() {
+  shipyardCoins.textContent = String(playerProfile.coins);
+  shipyardList.innerHTML = '';
+
+  SHIPS.forEach((ship) => {
+    const owned = playerProfile.ships.includes(ship.id);
+    const selected = playerProfile.selectedShip === ship.id;
+
+    const card = document.createElement('div');
+    card.className = `ship-card${selected ? ' is-selected' : ''}`;
+
+    const info = document.createElement('div');
+    info.className = 'ship-info';
+    info.innerHTML = `
+      <span class="ship-name">${ship.name}</span>
+      <span class="ship-stats">SPD ${ship.maxSpeed} • TURN ${ship.turnSpeed} • HULL ${ship.hull} • ${ship.ability}</span>
+    `;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-ship';
+    if (selected) {
+      btn.textContent = 'SELECTED';
+      btn.disabled = true;
+    } else if (owned) {
+      btn.textContent = 'SELECT';
+      btn.addEventListener('click', () => {
+        playerProfile.selectedShip = ship.id;
+        writeSave(playerProfile);
+        game.setShip(ship);
+        renderShipyard();
+      });
+    } else {
+      btn.textContent = `UNLOCK (${ship.cost})`;
+      btn.disabled = playerProfile.coins < ship.cost;
+      btn.addEventListener('click', () => {
+        if (playerProfile.coins < ship.cost) return;
+        playerProfile.coins -= ship.cost;
+        playerProfile.ships.push(ship.id);
+        playerProfile.selectedShip = ship.id;
+        writeSave(playerProfile);
+        game.setShip(ship);
+        renderShipyard();
+      });
+    }
+
+    card.append(info, btn);
+    shipyardList.appendChild(card);
+  });
+}
+
+shipyardBtn.addEventListener('click', () => {
+  overlay.classList.add('is-hidden');
+  renderShipyard();
+  shipyardOverlay.classList.remove('is-hidden');
+});
+
+shipyardBackBtn.addEventListener('click', () => {
+  shipyardOverlay.classList.add('is-hidden');
+  overlay.classList.remove('is-hidden');
+});
 
 const keys = new Set();
 let pointerActive = false;
