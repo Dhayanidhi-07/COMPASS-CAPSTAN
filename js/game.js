@@ -54,6 +54,8 @@ export class CompassCapstanGame {
     this.onWin = null;
     this.onLose = null;
     this.onTip = null;
+    this.onHit = null;
+    this.onCollect = null;
 
     this.world = {
       width: 2400,
@@ -502,6 +504,7 @@ export class CompassCapstanGame {
       if (dist <= 22) {
         buoy.collected = true;
         this.score += buoy.points || 100;
+        if (this.onCollect) this.onCollect();
         if (buoy.tip && this.onTip) {
           this.onTip(buoy.tip);
         }
@@ -516,6 +519,7 @@ export class CompassCapstanGame {
         chest.collected = true;
         this.collectedCoins += chest.coins || 50;
         this.score += chest.points || 150;
+        if (this.onCollect) this.onCollect();
         if (this.onTip) {
           this.onTip(`TREASURE CHEST! +${chest.coins} Coins & +${chest.points} Score`);
         }
@@ -630,6 +634,7 @@ export class CompassCapstanGame {
     this.hull = Math.max(0, this.hull - 1);
     this.shakeTimer = 0.28;
     this.invulnTimer = 1.25;
+    if (this.onHit) this.onHit();
 
     if (this.hull <= 0) {
       this.isSunk = true;

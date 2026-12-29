@@ -1,6 +1,7 @@
 import { CompassCapstanGame } from './game.js';
 import { LEVELS, WORLDS } from './levels.js';
 import { SHIPS } from './ships.js';
+import { soundEngine } from './audio.js';
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
@@ -572,7 +573,11 @@ function returnToMainMenu() {
   overlay.classList.remove('is-hidden');
 }
 
+game.onHit = () => soundEngine.playHit();
+game.onCollect = () => soundEngine.playBuoy();
+
 game.onWin = (result) => {
+  soundEngine.playWin();
   playerProfile.coins += result.coins;
   playerProfile.xp += result.xp;
   playerProfile.stats.wins += 1;
@@ -602,6 +607,7 @@ game.onWin = (result) => {
 };
 
 game.onLose = (reason) => {
+  soundEngine.playLose();
   loseReason.textContent = reason;
   loseOverlay.classList.remove('is-hidden');
 };
@@ -654,28 +660,15 @@ let audioCtx = null;
 let introFinished = false;
 const introTimers = [];
 
+// Unlock Web Audio only after the player's first tap/keypress
+function handleFirstGesture() {
+  soundEngine.unlock();
+}
+window.addEventListener('pointerdown', handleFirstGesture, { once: true });
+window.addEventListener('keydown', handleFirstGesture, { once: true });
+
 function playIntroTone(freq, duration = 0.25) {
-  if (!soundEnabled) return;
-  if (!audioCtx) {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return;
-    audioCtx = new AudioContextClass();
-  }
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume();
-  }
-
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-  gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start();
-  osc.stop(audioCtx.currentTime + duration);
+  soundEngine.playTone(freq, duration, 'triangle', 0.08);
 }
 
 function finishIntro() {
@@ -710,6 +703,7 @@ function startIntroSequence() {
 }
 
 function applySoundUi() {
+  soundEngine.setMuted(!soundEnabled);
   const label = soundEnabled ? 'SOUND: ON' : 'SOUND: OFF';
   [soundBtn, menuSoundBtn].forEach((btn) => {
     btn.setAttribute('aria-pressed', String(soundEnabled));
@@ -786,6 +780,7 @@ let dialDragging = false;
 ccwBtn.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   ccwHeld = true;
+  soundEngine.playSteer();
 });
 window.addEventListener('pointerup', () => {
   ccwHeld = false;
@@ -801,6 +796,7 @@ window.addEventListener('pointercancel', () => {
 cwBtn.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   cwHeld = true;
+  soundEngine.playSteer();
 });
 
 function updateDialFromPointer(clientX, clientY) {
