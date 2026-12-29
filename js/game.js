@@ -99,6 +99,8 @@ export class CompassCapstanGame {
     this.timeLimit = levelData.timeLimit;
     this.harbor = levelData.harbor;
     this.hazards = levelData.hazards || [];
+    this.buoys = (levelData.buoys || []).map((b) => ({ ...b, collected: false }));
+    this.currents = levelData.currents || [];
 
     // Precompute dark blue polygon vertices for each rock
     this.rocks = (levelData.rocks || []).map((rock, idx) => {
@@ -209,10 +211,23 @@ export class CompassCapstanGame {
     this.ship.angularVelocity += (desiredAngVel - this.ship.angularVelocity) * Math.min(1, dt * 5.5);
     this.ship.angle += this.ship.angularVelocity * dt;
 
-    // Thrust + water drag
+    // Thrust + current push + water drag
     const accel = this.ship.thrust;
     this.ship.vx += Math.cos(this.ship.angle) * accel * dt;
     this.ship.vy += Math.sin(this.ship.angle) * accel * dt;
+
+    for (const c of this.currents) {
+      if (
+        this.ship.x >= c.x &&
+        this.ship.x <= c.x + c.width &&
+        this.ship.y >= c.y &&
+        this.ship.y <= c.y + c.height
+      ) {
+        const rad = (c.angleDeg * Math.PI) / 180 - Math.PI / 2;
+        this.ship.vx += Math.cos(rad) * c.force * dt;
+        this.ship.vy += Math.sin(rad) * c.force * dt;
+      }
+    }
 
     const dragFactor = Math.exp((this.ship.speedMode === 'anchor' ? -3.2 : -1.45) * dt);
     this.ship.vx *= dragFactor;
@@ -277,6 +292,19 @@ export class CompassCapstanGame {
           this.ship.vy = (this.ship.vy - 2 * dot * ny) * 0.65 + ny * 40;
         }
         this.registerHit();
+      }
+    }
+
+    // Collect gold star buoys
+    for (const buoy of this.buoys) {
+      if (buoy.collected) continue;
+      const dist = Math.hypot(this.ship.x - buoy.x, this.ship.y - buoy.y);
+      if (dist <= 22) {
+        buoy.collected = true;
+        this.score += buoy.points || 100;
+        if (buoy.tip && this.onTip) {
+          this.onTip(buoy.tip);
+        }
       }
     }
 
