@@ -213,6 +213,12 @@ game.onLose = (reason) => {
   loseOverlay.classList.remove('is-hidden');
 };
 
+const tipText = document.getElementById('tip-text');
+game.onTip = (text) => {
+  tipText.textContent = text;
+  showTipCard();
+};
+
 startBtn.addEventListener('click', () => {
   openBriefing(LEVELS[0]);
 });

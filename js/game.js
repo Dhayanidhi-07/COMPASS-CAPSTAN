@@ -24,6 +24,11 @@ export class CompassCapstanGame {
     this.harbor = null;
     this.rocks = [];
     this.hazards = [];
+    this.buoys = [];
+    this.currents = [];
+    this.onWin = null;
+    this.onLose = null;
+    this.onTip = null;
 
     this.world = {
       width: 2400,
@@ -156,6 +161,9 @@ export class CompassCapstanGame {
     this.isSunk = false;
     this.invulnTimer = 0;
     this.shakeTimer = 0;
+    this.buoys.forEach((b) => {
+      b.collected = false;
+    });
     this.onWin = null;
     this.onLose = null;
     this.resetShipToStart();
@@ -414,7 +422,9 @@ export class CompassCapstanGame {
     ctx.translate(x - this.camera.x + shakeX, y - this.camera.y + shakeY);
     this.renderSeaGrid(ctx);
     this.renderWaveLines(ctx);
+    this.renderCurrents(ctx);
     this.renderHarbor(ctx);
+    this.renderBuoys(ctx);
     this.renderRocks(ctx);
     this.renderHazards(ctx);
     this.renderWake(ctx);
@@ -495,6 +505,86 @@ export class CompassCapstanGame {
     ctx.fillText('W', x + 12, y + height * 0.5);
     ctx.fillText('E', x + width - 12, y + height * 0.5);
     ctx.restore();
+  }
+
+  renderCurrents(ctx) {
+    for (const c of this.currents) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(96, 165, 250, 0.55)';
+      ctx.fillStyle = 'rgba(37, 99, 235, 0.1)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([8, 6]);
+      ctx.fillRect(c.x, c.y, c.width, c.height);
+      ctx.strokeRect(c.x, c.y, c.width, c.height);
+      ctx.setLineDash([]);
+
+      // Directional arrows inside current zone
+      const rad = (c.angleDeg * Math.PI) / 180 - Math.PI / 2;
+      const cx = c.x + c.width * 0.5;
+      const cy = c.y + c.height * 0.5;
+      ctx.translate(cx, cy);
+      ctx.rotate(rad);
+      ctx.strokeStyle = 'rgba(147, 197, 253, 0.8)';
+      ctx.lineWidth = 2;
+      for (let offset = -24; offset <= 24; offset += 24) {
+        ctx.beginPath();
+        ctx.moveTo(offset - 8, 0);
+        ctx.lineTo(offset + 8, 0);
+        ctx.moveTo(offset + 3, -5);
+        ctx.lineTo(offset + 8, 0);
+        ctx.lineTo(offset + 3, 5);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  renderBuoys(ctx) {
+    if (!this.buoys.length) return;
+
+    // Dotted route in Level 1
+    if (this.levelData?.routeDotted) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.4)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 8]);
+      ctx.beginPath();
+      const start = this.levelData.start;
+      ctx.moveTo(start.x, start.y);
+      for (const b of this.buoys) {
+        ctx.lineTo(b.x, b.y);
+      }
+      if (this.harbor) {
+        ctx.lineTo(this.harbor.x, this.harbor.y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // Gold star buoys
+    for (const b of this.buoys) {
+      if (b.collected) continue;
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      const spikes = 5;
+      const outerR = 10;
+      const innerR = 4.5;
+      for (let i = 0; i < spikes * 2; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const a = (i * Math.PI) / spikes - Math.PI / 2;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   renderHarbor(ctx) {
