@@ -67,6 +67,7 @@ export class CompassCapstanGame {
       color: '#f8fafc',
       accent: '#e63946',
     };
+    this.upgrades = { hull: 0, engine: 0, rudder: 0, ability: 0 };
       x: this.world.width * 0.5,
       y: this.world.height * 0.5,
       vx: 0,
@@ -117,7 +118,12 @@ export class CompassCapstanGame {
 
   setShip(shipData) {
     this.shipConfig = { ...shipData };
-    this.hull = shipData.hull;
+    this.hull = shipData.hull + (this.upgrades?.hull || 0);
+  }
+
+  setUpgrades(upgrades) {
+    this.upgrades = { hull: 0, engine: 0, rudder: 0, ability: 0, ...upgrades };
+    this.hull = this.shipConfig.hull + this.upgrades.hull;
   }
 
   loadLevel(levelData) {
@@ -175,9 +181,12 @@ export class CompassCapstanGame {
 
   triggerAbility() {
     if (!this.isRunning || this.isPaused || this.abilityCooldownTimer > 0) return false;
-    this.abilityActiveTimer = 2.2;
-    this.abilityCooldownTimer = 8.0;
-    this.invulnTimer = Math.max(this.invulnTimer, 2.2);
+    const abilityLvl = this.upgrades?.ability || 0;
+    const duration = 2.2 + abilityLvl * 0.3;
+    const cooldown = Math.max(3.5, 8.0 - abilityLvl * 0.8);
+    this.abilityActiveTimer = duration;
+    this.abilityCooldownTimer = cooldown;
+    this.invulnTimer = Math.max(this.invulnTimer, duration);
     // Immediate emergency boost
     this.ship.vx += Math.cos(this.ship.angle) * 140;
     this.ship.vy += Math.sin(this.ship.angle) * 140;
@@ -197,7 +206,7 @@ export class CompassCapstanGame {
   restart() {
     this.score = 0;
     this.timer = 0;
-    this.hull = 3;
+    this.hull = this.shipConfig.hull + (this.upgrades?.hull || 0);
     this.isSunk = false;
     this.invulnTimer = 0;
     this.shakeTimer = 0;

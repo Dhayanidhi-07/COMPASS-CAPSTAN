@@ -87,7 +87,7 @@ const DEFAULT_SAVE = {
   unlockedLevel: 1,
   ships: ['classic-explorer'],
   selectedShip: 'classic-explorer',
-  upgrades: { hull: 0, engine: 0, rudder: 0 },
+  upgrades: { hull: 0, engine: 0, rudder: 0, ability: 0 },
   soundEnabled: false,
 };
 
@@ -123,12 +123,61 @@ const game = new CompassCapstanGame();
 game.loadLevel(LEVELS[0]);
 const initialShip = SHIPS.find((s) => s.id === playerProfile.selectedShip) || SHIPS[0];
 game.setShip(initialShip);
+game.setUpgrades(playerProfile.upgrades);
 
 const shipyardBtn = document.getElementById('shipyard-btn');
 const shipyardOverlay = document.getElementById('shipyard-overlay');
 const shipyardCoins = document.getElementById('shipyard-coins');
 const shipyardList = document.getElementById('shipyard-list');
+const upgradesList = document.getElementById('upgrades-list');
 const shipyardBackBtn = document.getElementById('shipyard-back-btn');
+
+const UPGRADE_DEFS = [
+  { key: 'hull', name: 'HULL', desc: '+1 Hull per level', baseCost: 60 },
+  { key: 'engine', name: 'ENGINE', desc: '+15 Speed per level', baseCost: 50 },
+  { key: 'rudder', name: 'RUDDER', desc: '+0.25 Turn per level', baseCost: 50 },
+  { key: 'ability', name: 'ABILITY', desc: '+0.3s Shield & -0.8s CD', baseCost: 70 },
+];
+
+function renderUpgrades() {
+  upgradesList.innerHTML = '';
+  UPGRADE_DEFS.forEach((u) => {
+    const lvl = playerProfile.upgrades[u.key] || 0;
+    const isMax = lvl >= 5;
+    const cost = u.baseCost * (lvl + 1);
+
+    const card = document.createElement('div');
+    card.className = 'ship-card';
+    card.innerHTML = `
+      <div class="ship-info">
+        <span class="ship-name">${u.name} (LV ${lvl}/5)</span>
+        <span class="ship-stats">${u.desc}</span>
+      </div>
+    `;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-ship';
+    if (isMax) {
+      btn.textContent = 'MAX';
+      btn.disabled = true;
+    } else {
+      btn.textContent = `UPGRADE (${cost})`;
+      btn.disabled = playerProfile.coins < cost;
+      btn.addEventListener('click', () => {
+        if (playerProfile.coins < cost || lvl >= 5) return;
+        playerProfile.coins -= cost;
+        playerProfile.upgrades[u.key] = lvl + 1;
+        writeSave(playerProfile);
+        game.setUpgrades(playerProfile.upgrades);
+        renderShipyard();
+      });
+    }
+
+    card.appendChild(btn);
+    upgradesList.appendChild(card);
+  });
+}
 
 function renderShipyard() {
   shipyardCoins.textContent = String(playerProfile.coins);
@@ -179,6 +228,8 @@ function renderShipyard() {
     card.append(info, btn);
     shipyardList.appendChild(card);
   });
+
+  renderUpgrades();
 }
 
 shipyardBtn.addEventListener('click', () => {
