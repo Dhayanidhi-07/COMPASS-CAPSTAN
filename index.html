@@ -73,6 +73,56 @@
       </div>
     </section>
 
+    <section id="briefing-overlay" class="overlay is-hidden" role="dialog" aria-labelledby="briefing-title">
+      <div class="overlay-card">
+        <p class="eyebrow">MISSION BRIEFING</p>
+        <h2 id="briefing-title" class="tall-heading modal-heading">SECTOR 01: RED SWELL</h2>
+        <div class="info-list">
+          <div class="info-row"><span>HAZARDS</span><strong id="briefing-hazards">6 Dark Reefs • 2 Sea Mines</strong></div>
+          <div class="info-row"><span>REWARD</span><strong id="briefing-reward">150 Coins • 120 XP</strong></div>
+          <div class="info-row"><span>SHIP ABILITY</span><strong id="briefing-ability">Capstan Boost</strong></div>
+        </div>
+        <div class="menu-actions">
+          <button id="set-sail-btn" class="btn-primary" type="button">SET SAIL</button>
+          <button id="briefing-back-btn" class="btn-menu" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="win-overlay" class="overlay is-hidden" role="dialog" aria-labelledby="win-title">
+      <div class="overlay-card">
+        <p class="eyebrow">HARBOR REACHED</p>
+        <h2 id="win-title" class="tall-heading modal-heading">VICTORY</h2>
+        <div id="win-stars" class="stars-row" aria-label="3 of 3 stars">★★★</div>
+        <div class="info-list">
+          <div class="info-row"><span>BONUSES</span><strong id="win-bonuses">+300</strong></div>
+          <div class="info-row"><span>COINS</span><strong id="win-coins">+150</strong></div>
+          <div class="info-row"><span>XP</span><strong id="win-xp">+120</strong></div>
+          <div class="info-row"><span>TIME</span><strong id="win-time">00:00</strong></div>
+          <div class="info-row is-total"><span>TOTAL SCORE</span><strong id="win-total">0000</strong></div>
+        </div>
+        <div class="menu-actions">
+          <button id="next-level-btn" class="btn-primary" type="button">NEXT LEVEL</button>
+          <div class="menu-grid">
+            <button id="win-replay-btn" class="btn-menu" type="button">REPLAY</button>
+            <button id="win-menu-btn" class="btn-menu" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="lose-overlay" class="overlay is-hidden" role="dialog" aria-labelledby="lose-title">
+      <div class="overlay-card">
+        <p class="eyebrow">VOYAGE FAILED</p>
+        <h2 id="lose-title" class="tall-heading modal-heading">SHIP LOST</h2>
+        <p id="lose-reason" class="subtitle">Hull integrity reached zero.</p>
+        <div class="menu-actions">
+          <button id="try-again-btn" class="btn-primary" type="button">TRY AGAIN</button>
+          <button id="lose-menu-btn" class="btn-menu" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
     <section id="pause-overlay" class="overlay is-hidden" role="dialog" aria-labelledby="pause-title">
       <div class="overlay-card pause-card">
         <p class="eyebrow">ZERO MERCY // G1109</p>

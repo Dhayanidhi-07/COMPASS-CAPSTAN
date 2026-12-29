@@ -25,6 +25,27 @@ const pauseOverlay = document.getElementById('pause-overlay');
 const resumeBtn = document.getElementById('resume-btn');
 const pauseRestartBtn = document.getElementById('pause-restart-btn');
 const mainMenuBtn = document.getElementById('main-menu-btn');
+const briefingOverlay = document.getElementById('briefing-overlay');
+const briefingTitle = document.getElementById('briefing-title');
+const briefingHazards = document.getElementById('briefing-hazards');
+const briefingReward = document.getElementById('briefing-reward');
+const briefingAbility = document.getElementById('briefing-ability');
+const setSailBtn = document.getElementById('set-sail-btn');
+const briefingBackBtn = document.getElementById('briefing-back-btn');
+const winOverlay = document.getElementById('win-overlay');
+const winStars = document.getElementById('win-stars');
+const winBonuses = document.getElementById('win-bonuses');
+const winCoins = document.getElementById('win-coins');
+const winXp = document.getElementById('win-xp');
+const winTime = document.getElementById('win-time');
+const winTotal = document.getElementById('win-total');
+const nextLevelBtn = document.getElementById('next-level-btn');
+const winReplayBtn = document.getElementById('win-replay-btn');
+const winMenuBtn = document.getElementById('win-menu-btn');
+const loseOverlay = document.getElementById('lose-overlay');
+const loseReason = document.getElementById('lose-reason');
+const tryAgainBtn = document.getElementById('try-again-btn');
+const loseMenuBtn = document.getElementById('lose-menu-btn');
 const headingReadout = document.getElementById('heading-readout');
 const ccwBtn = document.getElementById('ccw-btn');
 const cwBtn = document.getElementById('cw-btn');
@@ -150,25 +171,80 @@ function restartGame() {
   showTipCard();
 }
 
-startBtn.addEventListener('click', () => {
+function formatTime(seconds) {
+  const totalSec = Math.max(0, Math.floor(seconds));
+  const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+  const secs = String(totalSec % 60).padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
+function openBriefing(levelData) {
+  briefingTitle.textContent = levelData.name;
+  briefingHazards.textContent = levelData.hazardsSummary || 'Reefs & Sea Mines';
+  briefingReward.textContent = levelData.reward || '150 Coins • 120 XP';
+  briefingAbility.textContent = levelData.shipAbility || 'Capstan Boost';
   overlay.classList.add('is-hidden');
-  game.start();
+  briefingOverlay.classList.remove('is-hidden');
+}
+
+function returnToMainMenu() {
+  game.isRunning = false;
+  game.isPaused = false;
+  pauseOverlay.classList.add('is-hidden');
+  briefingOverlay.classList.add('is-hidden');
+  winOverlay.classList.add('is-hidden');
+  loseOverlay.classList.add('is-hidden');
+  tipCard.classList.add('is-hidden');
+  overlay.classList.remove('is-hidden');
+}
+
+game.onWin = (result) => {
+  winStars.textContent = '★'.repeat(result.stars) + '☆'.repeat(3 - result.stars);
+  winBonuses.textContent = `+${result.bonuses}`;
+  winCoins.textContent = `+${result.coins}`;
+  winXp.textContent = `+${result.xp}`;
+  winTime.textContent = formatTime(result.time);
+  winTotal.textContent = String(result.totalScore).padStart(4, '0');
+  winOverlay.classList.remove('is-hidden');
+};
+
+game.onLose = (reason) => {
+  loseReason.textContent = reason;
+  loseOverlay.classList.remove('is-hidden');
+};
+
+startBtn.addEventListener('click', () => {
+  openBriefing(LEVELS[0]);
+});
+
+setSailBtn.addEventListener('click', () => {
+  briefingOverlay.classList.add('is-hidden');
+  game.restart();
   applySpeedMode('half');
   showTipCard();
+});
+
+briefingBackBtn.addEventListener('click', returnToMainMenu);
+winReplayBtn.addEventListener('click', () => {
+  winOverlay.classList.add('is-hidden');
+  restartGame();
+});
+nextLevelBtn.addEventListener('click', () => {
+  winOverlay.classList.add('is-hidden');
+  restartGame();
+});
+tryAgainBtn.addEventListener('click', () => {
+  loseOverlay.classList.add('is-hidden');
+  restartGame();
 });
 
 hudPauseBtn.addEventListener('click', togglePause);
 resumeBtn.addEventListener('click', togglePause);
 hudRestartBtn.addEventListener('click', restartGame);
 pauseRestartBtn.addEventListener('click', restartGame);
-
-mainMenuBtn.addEventListener('click', () => {
-  game.isRunning = false;
-  game.isPaused = false;
-  pauseOverlay.classList.add('is-hidden');
-  tipCard.classList.add('is-hidden');
-  overlay.classList.remove('is-hidden');
-});
+mainMenuBtn.addEventListener('click', returnToMainMenu);
+winMenuBtn.addEventListener('click', returnToMainMenu);
+loseMenuBtn.addEventListener('click', returnToMainMenu);
 
 // Intro sequence & synthesized sound
 let soundEnabled = false;

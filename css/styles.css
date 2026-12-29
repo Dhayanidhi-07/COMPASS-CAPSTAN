@@ -204,6 +204,59 @@ body {
   margin-bottom: 18px;
 }
 
+.modal-heading {
+  font-size: 1.9rem;
+  color: var(--steel-100);
+  margin-bottom: 14px;
+}
+
+.stars-row {
+  font-size: 1.9rem;
+  letter-spacing: 0.16em;
+  color: #facc15;
+  text-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
+  margin-bottom: 12px;
+}
+
+.info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 12px;
+  border-radius: 8px;
+  background: rgba(5, 11, 20, 0.68);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--steel-300);
+}
+
+.info-row strong {
+  color: var(--steel-100);
+  font-weight: 700;
+  text-align: right;
+}
+
+.info-row.is-total {
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+  color: #facc15;
+  font-size: 0.92rem;
+}
+
+.info-row.is-total strong {
+  color: #facc15;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+
 /* Helm Controls (Bottom Bar) */
 .helm-controls {
   position: absolute;

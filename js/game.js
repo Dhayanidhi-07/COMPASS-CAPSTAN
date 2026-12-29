@@ -18,6 +18,8 @@ export class CompassCapstanGame {
     this.isSunk = false;
     this.invulnTimer = 0;
     this.shakeTimer = 0;
+    this.onWin = null;
+    this.onLose = null;
 
     this.harbor = null;
     this.rocks = [];
@@ -152,6 +154,8 @@ export class CompassCapstanGame {
     this.isSunk = false;
     this.invulnTimer = 0;
     this.shakeTimer = 0;
+    this.onWin = null;
+    this.onLose = null;
     this.resetShipToStart();
     this.isPaused = false;
     this.isRunning = true;
@@ -276,6 +280,34 @@ export class CompassCapstanGame {
       }
     }
 
+    if (this.timer >= this.timeLimit && this.isRunning) {
+      this.isRunning = false;
+      if (this.onLose) this.onLose('Time limit expired.');
+      return;
+    }
+
+    if (this.harbor && this.isRunning) {
+      const distToHarbor = Math.hypot(this.ship.x - this.harbor.x, this.ship.y - this.harbor.y);
+      if (distToHarbor <= this.harbor.radius) {
+        this.isRunning = false;
+        const hullBonus = this.hull * 100;
+        const timeBonus = Math.max(0, Math.round((this.timeLimit - this.timer) * 10));
+        const totalScore = this.score + hullBonus + timeBonus;
+        const stars = this.hull === 3 ? 3 : this.hull === 2 ? 2 : 1;
+        if (this.onWin) {
+          this.onWin({
+            stars,
+            bonuses: hullBonus + timeBonus,
+            coins: 100 + stars * 25,
+            xp: 80 + stars * 20,
+            time: this.timer,
+            totalScore,
+          });
+        }
+        return;
+      }
+    }
+
     this.updateCamera(Math.min(1, dt * 6));
 
     // Spawn dotted wake behind stern
@@ -313,6 +345,7 @@ export class CompassCapstanGame {
       this.ship.vx = 0;
       this.ship.vy = 0;
       this.ship.speed = 0;
+      if (this.onLose) this.onLose('Hull integrity reached zero.');
     }
   }
 
