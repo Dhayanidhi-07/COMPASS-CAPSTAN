@@ -8,9 +8,26 @@ export class CompassCapstanGame {
     this.elapsed = 0;
     this.isRunning = false;
 
-    this.ship = {
+    this.world = {
+      width: 2400,
+      height: 1600,
+    };
+
+    this.arena = {
       x: 0,
       y: 0,
+      width: 0,
+      height: 0,
+    };
+
+    this.camera = {
+      x: 0,
+      y: 0,
+    };
+
+    this.ship = {
+      x: this.world.width * 0.5,
+      y: this.world.height * 0.5,
       angle: -Math.PI / 2, // Facing North (up)
       angularVelocity: 0,
       speed: 0,
@@ -27,19 +44,28 @@ export class CompassCapstanGame {
   }
 
   resize(width, height) {
-    const prevW = this.width || width;
-    const prevH = this.height || height;
     this.width = width;
     this.height = height;
 
-    if (!this.isRunning) {
-      this.ship.x = width * 0.5;
-      this.ship.y = height * 0.58;
-    } else {
-      // Keep ship proportionally positioned on orientation/viewport change
-      this.ship.x = (this.ship.x / prevW) * width;
-      this.ship.y = (this.ship.y / prevH) * height;
+    // Centered landscape sea arena (16:10 aspect) in the middle of the portrait screen
+    const padX = Math.min(20, width * 0.05);
+    const maxW = width - padX * 2;
+    const maxH = height * 0.62;
+    const targetAspect = 16 / 10;
+
+    let arenaW = maxW;
+    let arenaH = arenaW / targetAspect;
+    if (arenaH > maxH) {
+      arenaH = maxH;
+      arenaW = arenaH * targetAspect;
     }
+
+    this.arena.width = Math.floor(arenaW);
+    this.arena.height = Math.floor(arenaH);
+    this.arena.x = Math.floor((width - this.arena.width) * 0.5);
+    this.arena.y = Math.floor((height - this.arena.height) * 0.5);
+
+    this.updateCamera(1);
   }
 
   start() {
@@ -74,12 +100,12 @@ export class CompassCapstanGame {
     this.ship.x += Math.cos(this.ship.angle) * this.ship.speed * dt;
     this.ship.y += Math.sin(this.ship.angle) * this.ship.speed * dt;
 
-    // Wrap around viewport edges
-    const margin = 36;
-    if (this.ship.x < -margin) this.ship.x = this.width + margin;
-    if (this.ship.x > this.width + margin) this.ship.x = -margin;
-    if (this.ship.y < -margin) this.ship.y = this.height + margin;
-    if (this.ship.y > this.height + margin) this.ship.y = -margin;
+    // Clamp ship within long-level world bounds
+    const margin = 28;
+    this.ship.x = Math.max(margin, Math.min(this.world.width - margin, this.ship.x));
+    this.ship.y = Math.max(margin, Math.min(this.world.height - margin, this.ship.y));
+
+    this.updateCamera(Math.min(1, dt * 6));
 
     // Spawn wake particles
     this.ship.wakeTimer += dt;
@@ -105,60 +131,118 @@ export class CompassCapstanGame {
     }
   }
 
+  updateCamera(lerp = 1) {
+    const targetX = this.ship.x - this.arena.width * 0.5;
+    const targetY = this.ship.y - this.arena.height * 0.5;
+    const maxCamX = Math.max(0, this.world.width - this.arena.width);
+    const maxCamY = Math.max(0, this.world.height - this.arena.height);
+
+    const clampedX = Math.max(0, Math.min(maxCamX, targetX));
+    const clampedY = Math.max(0, Math.min(maxCamY, targetY));
+
+    this.camera.x += (clampedX - this.camera.x) * lerp;
+    this.camera.y += (clampedY - this.camera.y) * lerp;
+  }
+
   render(ctx) {
-    // Deep navy ocean background
-    ctx.fillStyle = '#071122';
+    // Outer portrait backdrop
+    ctx.fillStyle = '#050b14';
     ctx.fillRect(0, 0, this.width, this.height);
 
+    const { x, y, width, height } = this.arena;
+
+    // Clip to centered landscape sea arena
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, width, height);
+    ctx.clip();
+
+    // Arena ocean fill
+    ctx.fillStyle = '#071122';
+    ctx.fillRect(x, y, width, height);
+
+    // World-space scrolling layer
+    ctx.save();
+    ctx.translate(x - this.camera.x, y - this.camera.y);
     this.renderSeaGrid(ctx);
+    this.renderWaveLines(ctx);
     this.renderWake(ctx);
-    this.renderCompassRose(ctx);
     this.renderShip(ctx);
+    ctx.restore();
+
+    ctx.restore();
+
+    this.renderArenaFrame(ctx);
+    this.renderCompassLabels(ctx);
   }
 
   renderSeaGrid(ctx) {
-    const spacing = 48;
-    const drift = (this.elapsed * 14) % spacing;
+    const spacing = 56;
+    const startX = Math.floor(this.camera.x / spacing) * spacing;
+    const endX = this.camera.x + this.arena.width + spacing;
+    const startY = Math.floor(this.camera.y / spacing) * spacing;
+    const endY = this.camera.y + this.arena.height + spacing;
 
-    ctx.strokeStyle = 'rgba(24, 44, 79, 0.55)';
+    ctx.strokeStyle = 'rgba(15, 29, 54, 0.9)';
     ctx.lineWidth = 1;
     ctx.beginPath();
 
-    for (let x = 0; x <= this.width; x += spacing) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, this.height);
+    for (let gx = startX; gx <= endX; gx += spacing) {
+      ctx.moveTo(gx, startY);
+      ctx.lineTo(gx, endY);
     }
 
-    for (let y = drift - spacing; y <= this.height; y += spacing) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(this.width, y);
+    for (let gy = startY; gy <= endY; gy += spacing) {
+      ctx.moveTo(startX, gy);
+      ctx.lineTo(endX, gy);
     }
 
     ctx.stroke();
   }
 
-  renderCompassRose(ctx) {
-    const cx = this.width * 0.5;
-    const cy = this.height * 0.58;
-    const radius = Math.min(this.width, this.height) * 0.28;
+  renderWaveLines(ctx) {
+    const rowSpacing = 72;
+    const startX = Math.floor(this.camera.x / 120) * 120 - 120;
+    const endX = this.camera.x + this.arena.width + 120;
+    const startY = Math.floor(this.camera.y / rowSpacing) * rowSpacing;
+    const endY = this.camera.y + this.arena.height + rowSpacing;
 
-    ctx.save();
-    ctx.translate(cx, cy);
-
-    // Outer ring
-    ctx.strokeStyle = 'rgba(230, 57, 70, 0.18)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Inner ring
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(0, 0, radius * 0.72, 0, Math.PI * 2);
-    ctx.stroke();
 
+    for (let wy = startY; wy <= endY; wy += rowSpacing) {
+      for (let wx = startX; wx <= endX; wx += 140) {
+        const offset = Math.sin(this.elapsed * 1.4 + wy * 0.05) * 18;
+        const x0 = wx + offset;
+        ctx.moveTo(x0, wy);
+        ctx.quadraticCurveTo(x0 + 28, wy - 4, x0 + 56, wy);
+      }
+    }
+
+    ctx.stroke();
+  }
+
+  renderArenaFrame(ctx) {
+    const { x, y, width, height } = this.arena;
+    ctx.strokeStyle = '#d92638';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, width, height);
+  }
+
+  renderCompassLabels(ctx) {
+    const { x, y, width, height } = this.arena;
+    ctx.save();
+    ctx.font = '700 13px Oswald, Arial Narrow, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e63946';
+
+    // N, E, S, W on the arena edges
+    ctx.fillText('N', x + width * 0.5, y + 12);
+    ctx.fillText('S', x + width * 0.5, y + height - 12);
+    ctx.fillText('W', x + 12, y + height * 0.5);
+    ctx.fillText('E', x + width - 12, y + height * 0.5);
     ctx.restore();
   }
 
