@@ -88,6 +88,7 @@ const DEFAULT_SAVE = {
   ships: ['classic-explorer'],
   selectedShip: 'classic-explorer',
   upgrades: { hull: 0, engine: 0, rudder: 0, ability: 0 },
+  modeRecords: {},
   soundEnabled: false,
 };
 
@@ -102,6 +103,7 @@ function loadSave() {
       stars: { ...DEFAULT_SAVE.stars, ...(parsed.stars || {}) },
       bestScores: { ...DEFAULT_SAVE.bestScores, ...(parsed.bestScores || {}) },
       upgrades: { ...DEFAULT_SAVE.upgrades, ...(parsed.upgrades || {}) },
+      modeRecords: { ...DEFAULT_SAVE.modeRecords, ...(parsed.modeRecords || {}) },
       ships: Array.isArray(parsed.ships) && parsed.ships.length ? parsed.ships : ['sloop'],
     };
   } catch {
@@ -124,6 +126,61 @@ game.loadLevel(LEVELS[0]);
 const initialShip = SHIPS.find((s) => s.id === playerProfile.selectedShip) || SHIPS[0];
 game.setShip(initialShip);
 game.setUpgrades(playerProfile.upgrades);
+
+const modesBtn = document.getElementById('modes-btn');
+const modesOverlay = document.getElementById('modes-overlay');
+const modesList = document.getElementById('modes-list');
+const modesBackBtn = document.getElementById('modes-back-btn');
+
+const GAME_MODES = [
+  { id: 'time-attack', name: 'TIME ATTACK SPRINT', desc: '45s sprint to the harbor', levelIdx: 0 },
+  { id: 'survival', name: 'SURVIVAL GAUNTLET', desc: 'Heavy hazards & storms', levelIdx: 4 },
+  { id: 'endless', name: 'ENDLESS OCEAN', desc: 'No timer — sail & score', levelIdx: 0 },
+  { id: 'phantom-hunt', name: 'PHANTOM SHIP HUNT', desc: 'Defeat the Kraken Boss', levelIdx: 9 },
+  { id: 'zero-hit', name: 'ZERO-HIT GAUNTLET', desc: 'Only 1 Hull Point!', levelIdx: 2 },
+];
+
+function renderModes() {
+  modesList.innerHTML = '';
+  GAME_MODES.forEach((m) => {
+    const best = playerProfile.modeRecords[m.id] || 0;
+    const card = document.createElement('div');
+    card.className = 'ship-card';
+    card.innerHTML = `
+      <div class="ship-info">
+        <span class="ship-name">${m.name}</span>
+        <span class="ship-stats">${m.desc} • BEST: ${String(best).padStart(4, '0')}</span>
+      </div>
+    `;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-ship';
+    btn.textContent = 'PLAY';
+    btn.addEventListener('click', () => {
+      modesOverlay.classList.add('is-hidden');
+      const lvl = LEVELS[m.levelIdx] || LEVELS[0];
+      game.loadLevel(lvl);
+      game.setMode(m.id);
+      game.restart();
+      game.setMode(m.id);
+      applySpeedMode('half');
+      showTipCard();
+    });
+    card.appendChild(btn);
+    modesList.appendChild(card);
+  });
+}
+
+modesBtn.addEventListener('click', () => {
+  overlay.classList.add('is-hidden');
+  renderModes();
+  modesOverlay.classList.remove('is-hidden');
+});
+
+modesBackBtn.addEventListener('click', () => {
+  modesOverlay.classList.add('is-hidden');
+  overlay.classList.remove('is-hidden');
+});
 
 const worldMapBtn = document.getElementById('world-map-btn');
 const worldMapOverlay = document.getElementById('world-map-overlay');
@@ -430,7 +487,14 @@ game.onWin = (result) => {
   const lvlKey = String(game.level);
   playerProfile.stars[lvlKey] = Math.max(playerProfile.stars[lvlKey] || 0, result.stars);
   playerProfile.bestScores[lvlKey] = Math.max(playerProfile.bestScores[lvlKey] || 0, result.totalScore);
-  playerProfile.unlockedLevel = Math.max(playerProfile.unlockedLevel, game.level + 1);
+  if (game.activeMode && game.activeMode !== 'campaign') {
+    playerProfile.modeRecords[game.activeMode] = Math.max(
+      playerProfile.modeRecords[game.activeMode] || 0,
+      result.totalScore
+    );
+  } else {
+    playerProfile.unlockedLevel = Math.max(playerProfile.unlockedLevel, game.level + 1);
+  }
   writeSave(playerProfile);
   refreshMenuCards();
   winStars.textContent = '★'.repeat(result.stars) + '☆'.repeat(3 - result.stars);
@@ -454,6 +518,7 @@ game.onTip = (text) => {
 };
 
 startBtn.addEventListener('click', () => {
+  game.setMode('campaign');
   openBriefing(LEVELS[0]);
 });
 

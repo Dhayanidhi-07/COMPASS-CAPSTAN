@@ -45,6 +45,7 @@ export class CompassCapstanGame {
     this.boss = null;
     this.bossShots = [];
     this.strikeOrbs = [];
+    this.activeMode = 'campaign';
     this.windAngle = 0;
     this.windForce = 28;
     this.lightningTimer = 0;
@@ -237,10 +238,21 @@ export class CompassCapstanGame {
     this.isPaused = false;
   }
 
+  setMode(modeId) {
+    this.activeMode = modeId || 'campaign';
+    if (modeId === 'time-attack') {
+      this.timeLimit = 45;
+    } else if (modeId === 'endless') {
+      this.timeLimit = Infinity;
+    } else if (modeId === 'zero-hit') {
+      this.hull = 1;
+    }
+  }
+
   restart() {
     this.score = 0;
     this.timer = 0;
-    this.hull = this.shipConfig.hull + (this.upgrades?.hull || 0);
+    this.hull = this.activeMode === 'zero-hit' ? 1 : this.shipConfig.hull + (this.upgrades?.hull || 0);
     this.isSunk = false;
     this.invulnTimer = 0;
     this.shakeTimer = 0;
