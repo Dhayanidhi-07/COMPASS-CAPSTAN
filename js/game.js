@@ -585,7 +585,7 @@ class CompassCapstanGame {
     if (this.harbor && this.isRunning) {
       const harborUnlocked = !this.boss || this.boss.defeated;
       const distToHarbor = Math.hypot(this.ship.x - this.harbor.x, this.ship.y - this.harbor.y);
-      if (harborUnlocked && distToHarbor <= this.harbor.radius) {
+      if (harborUnlocked && distToHarbor <= this.harbor.radius + 12) {
         this.isRunning = false;
         const hullBonus = this.hull * 100;
         const timeBonus = Math.max(0, Math.round((this.timeLimit - this.timer) * 10));
