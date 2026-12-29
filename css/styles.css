@@ -437,9 +437,9 @@ body {
 }
 
 .btn-helm {
-  min-width: 72px;
-  min-height: 48px;
-  padding: 10px 14px;
+  min-width: 78px;
+  min-height: 52px;
+  padding: 10px 16px;
   border: 1px solid rgba(230, 57, 70, 0.55);
   border-radius: 10px;
   background: rgba(15, 29, 54, 0.9);
@@ -515,9 +515,9 @@ body {
 }
 
 .btn-speed {
-  min-width: 78px;
-  min-height: 42px;
-  padding: 8px 12px;
+  min-width: 74px;
+  min-height: 46px;
+  padding: 8px 10px;
   border: 1px solid rgba(148, 163, 184, 0.35);
   border-radius: 8px;
   background: rgba(15, 29, 54, 0.88);
@@ -544,8 +544,8 @@ body {
 
 .btn-ability {
   min-width: 84px;
-  min-height: 42px;
-  padding: 8px 12px;
+  min-height: 46px;
+  padding: 8px 10px;
   border: 1px solid #facc15;
   border-radius: 8px;
   background: rgba(250, 204, 21, 0.16);

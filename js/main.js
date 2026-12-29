@@ -773,31 +773,29 @@ replayIntroBtn.addEventListener('click', () => {
 
 startIntroSequence();
 
-let ccwHeld = false;
-let cwHeld = false;
-let dialDragging = false;
+let ccwPointerId = null;
+let cwPointerId = null;
+let dialPointerId = null;
 
 ccwBtn.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  ccwHeld = true;
+  ccwPointerId = e.pointerId;
   soundEngine.playSteer();
 });
-window.addEventListener('pointerup', () => {
-  ccwHeld = false;
-  cwHeld = false;
-  dialDragging = false;
-});
-window.addEventListener('pointercancel', () => {
-  ccwHeld = false;
-  cwHeld = false;
-  dialDragging = false;
-});
-
 cwBtn.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  cwHeld = true;
+  cwPointerId = e.pointerId;
   soundEngine.playSteer();
 });
+
+function releaseHelmPointer(e) {
+  if (e.pointerId === ccwPointerId) ccwPointerId = null;
+  if (e.pointerId === cwPointerId) cwPointerId = null;
+  if (e.pointerId === dialPointerId) dialPointerId = null;
+}
+
+window.addEventListener('pointerup', releaseHelmPointer);
+window.addEventListener('pointercancel', releaseHelmPointer);
 
 function updateDialFromPointer(clientX, clientY) {
   const rect = compassDial.getBoundingClientRect();
@@ -810,13 +808,13 @@ function updateDialFromPointer(clientX, clientY) {
 
 compassDial.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  dialDragging = true;
+  dialPointerId = e.pointerId;
   compassDial.setPointerCapture(e.pointerId);
   updateDialFromPointer(e.clientX, e.clientY);
 });
 
 compassDial.addEventListener('pointermove', (e) => {
-  if (!dialDragging) return;
+  if (e.pointerId !== dialPointerId) return;
   updateDialFromPointer(e.clientX, e.clientY);
 });
 
@@ -824,8 +822,8 @@ function syncInput(dt) {
   let steer = pointerSteer;
   let throttle = pointerThrottle;
 
-  if (keys.has('KeyA') || keys.has('ArrowLeft') || ccwHeld) steer -= 1;
-  if (keys.has('KeyD') || keys.has('ArrowRight') || cwHeld) steer += 1;
+  if (keys.has('KeyA') || keys.has('ArrowLeft') || ccwPointerId !== null) steer -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight') || cwPointerId !== null) steer += 1;
   if (keys.has('KeyW') || keys.has('ArrowUp')) throttle += 1;
   if (keys.has('KeyS') || keys.has('ArrowDown')) throttle -= 1;
 
