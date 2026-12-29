@@ -28,10 +28,14 @@ export class CompassCapstanGame {
     this.ship = {
       x: this.world.width * 0.5,
       y: this.world.height * 0.5,
+      vx: 0,
+      vy: 0,
       angle: -Math.PI / 2, // Facing North (up)
       angularVelocity: 0,
       speed: 0,
-      maxSpeed: 220,
+      maxSpeed: 240,
+      thrust: 260,
+      drag: 0.92, // Water drag per frame-normalized second
       wakeTimer: 0,
     };
 
@@ -87,44 +91,57 @@ export class CompassCapstanGame {
       return;
     }
 
-    // Smooth steering & throttle response
-    const turnRate = 2.6;
+    // Gradual boat-like turning (stronger when moving, smooth damping)
+    const speedFactor = 0.35 + 0.65 * Math.min(1, this.ship.speed / 120);
+    const turnRate = 2.4 * speedFactor;
     const targetAngVel = this.input.steer * turnRate;
-    this.ship.angularVelocity += (targetAngVel - this.ship.angularVelocity) * Math.min(1, dt * 8);
+    this.ship.angularVelocity += (targetAngVel - this.ship.angularVelocity) * Math.min(1, dt * 5.5);
     this.ship.angle += this.ship.angularVelocity * dt;
 
-    const targetSpeed = 95 + this.input.throttle * 110;
-    this.ship.speed += (targetSpeed - this.ship.speed) * Math.min(1, dt * 3.5);
-    this.ship.speed = Math.max(25, Math.min(this.ship.maxSpeed, this.ship.speed));
+    // Thrust + water drag
+    const accel = (0.35 + Math.max(0, this.input.throttle) * 0.65 - Math.max(0, -this.input.throttle) * 0.25) * this.ship.thrust;
+    this.ship.vx += Math.cos(this.ship.angle) * accel * dt;
+    this.ship.vy += Math.sin(this.ship.angle) * accel * dt;
 
-    this.ship.x += Math.cos(this.ship.angle) * this.ship.speed * dt;
-    this.ship.y += Math.sin(this.ship.angle) * this.ship.speed * dt;
+    const dragFactor = Math.exp(-1.45 * dt);
+    this.ship.vx *= dragFactor;
+    this.ship.vy *= dragFactor;
 
-    // Clamp ship within long-level world bounds
-    const margin = 28;
+    this.ship.speed = Math.hypot(this.ship.vx, this.ship.vy);
+    if (this.ship.speed > this.ship.maxSpeed) {
+      const scale = this.ship.maxSpeed / this.ship.speed;
+      this.ship.vx *= scale;
+      this.ship.vy *= scale;
+      this.ship.speed = this.ship.maxSpeed;
+    }
+
+    this.ship.x += this.ship.vx * dt;
+    this.ship.y += this.ship.vy * dt;
+
+    // Keep ship inside the arena/world bounds
+    const margin = 20;
     this.ship.x = Math.max(margin, Math.min(this.world.width - margin, this.ship.x));
     this.ship.y = Math.max(margin, Math.min(this.world.height - margin, this.ship.y));
 
     this.updateCamera(Math.min(1, dt * 6));
 
-    // Spawn wake particles
+    // Spawn dotted wake behind stern
     this.ship.wakeTimer += dt;
-    if (this.ship.wakeTimer >= 0.045) {
+    if (this.ship.wakeTimer >= 0.055 && this.ship.speed > 18) {
       this.ship.wakeTimer = 0;
-      const sternX = this.ship.x - Math.cos(this.ship.angle) * 22;
-      const sternY = this.ship.y - Math.sin(this.ship.angle) * 22;
+      const sternX = this.ship.x - Math.cos(this.ship.angle) * 16;
+      const sternY = this.ship.y - Math.sin(this.ship.angle) * 16;
       this.wakeParticles.push({
         x: sternX,
         y: sternY,
-        radius: 3,
-        alpha: 0.55,
+        radius: 2.2,
+        alpha: 0.75,
       });
     }
 
     for (let i = this.wakeParticles.length - 1; i >= 0; i--) {
       const p = this.wakeParticles[i];
-      p.radius += 18 * dt;
-      p.alpha -= 0.75 * dt;
+      p.alpha -= 0.7 * dt;
       if (p.alpha <= 0) {
         this.wakeParticles.splice(i, 1);
       }
@@ -248,11 +265,10 @@ export class CompassCapstanGame {
 
   renderWake(ctx) {
     for (const p of this.wakeParticles) {
-      ctx.strokeStyle = `rgba(230, 57, 70, ${p.alpha * 0.65})`;
-      ctx.lineWidth = 1.5;
+      ctx.fillStyle = `rgba(241, 245, 249, ${p.alpha})`;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.fill();
     }
   }
 
@@ -261,42 +277,23 @@ export class CompassCapstanGame {
     ctx.translate(this.ship.x, this.ship.y);
     ctx.rotate(this.ship.angle);
 
-    // Hull shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    // Small white hull
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(26, 3);
-    ctx.lineTo(-18, -14);
-    ctx.lineTo(-12, 3);
-    ctx.lineTo(-18, 20);
-    ctx.closePath();
-    ctx.fill();
-
-    // Main navy hull
-    ctx.fillStyle = '#0f1d36';
-    ctx.strokeStyle = '#e63946';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(26, 0);
-    ctx.lineTo(-18, -14);
-    ctx.lineTo(-12, 0);
-    ctx.lineTo(-18, 14);
+    ctx.moveTo(16, 0);
+    ctx.lineTo(-12, -9);
+    ctx.lineTo(-8, 0);
+    ctx.lineTo(-12, 9);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Red bow accent
+    // Red center
     ctx.fillStyle = '#e63946';
     ctx.beginPath();
-    ctx.moveTo(26, 0);
-    ctx.lineTo(10, -6);
-    ctx.lineTo(10, 6);
-    ctx.closePath();
-    ctx.fill();
-
-    // Capstan center
-    ctx.fillStyle = '#f1f5f9';
-    ctx.beginPath();
-    ctx.arc(-2, 0, 4, 0, Math.PI * 2);
+    ctx.arc(-1, 0, 3.6, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
