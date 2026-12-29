@@ -27,6 +27,11 @@ export class CompassCapstanGame {
     this.buoys = [];
     this.currents = [];
     this.whirlpools = [];
+    this.storms = [];
+    this.fakeHarbors = [];
+    this.windAngle = 0;
+    this.windForce = 28;
+    this.lightningTimer = 0;
     this.onWin = null;
     this.onLose = null;
     this.onTip = null;
@@ -108,6 +113,8 @@ export class CompassCapstanGame {
     this.buoys = (levelData.buoys || []).map((b) => ({ ...b, collected: false }));
     this.currents = levelData.currents || [];
     this.whirlpools = levelData.whirlpools || [];
+    this.storms = levelData.storms || [];
+    this.fakeHarbors = (levelData.fakeHarbors || []).map((f) => ({ ...f, revealed: false }));
 
     // Precompute dark blue polygon vertices for each rock
     this.rocks = (levelData.rocks || []).map((rock, idx) => {
@@ -236,6 +243,26 @@ export class CompassCapstanGame {
         const rad = (c.angleDeg * Math.PI) / 180 - Math.PI / 2;
         this.ship.vx += Math.cos(rad) * c.force * dt;
         this.ship.vy += Math.sin(rad) * c.force * dt;
+      }
+    }
+
+    // Shifting winds
+    this.windAngle = Math.sin(this.elapsed * 0.25) * Math.PI;
+    this.ship.vx += Math.cos(this.windAngle) * this.windForce * dt;
+    this.ship.vy += Math.sin(this.windAngle) * this.windForce * dt;
+
+    // Storm lightning warning timer
+    this.lightningTimer = (this.lightningTimer + dt) % 5.5;
+
+    // Fake harbors (decoy — must NOT complete the level)
+    for (const fh of this.fakeHarbors) {
+      if (fh.revealed) continue;
+      const d = Math.hypot(this.ship.x - fh.x, this.ship.y - fh.y);
+      if (d <= fh.radius) {
+        fh.revealed = true;
+        if (this.onTip) {
+          this.onTip(`${fh.name} IS A MIRAGE! Keep sailing to PORT CAPSTAN.`);
+        }
       }
     }
 
@@ -486,6 +513,8 @@ export class CompassCapstanGame {
     this.renderWaveLines(ctx);
     this.renderCurrents(ctx);
     this.renderWhirlpools(ctx);
+    this.renderStorms(ctx);
+    this.renderFakeHarbors(ctx);
     this.renderHarbor(ctx);
     this.renderBuoys(ctx);
     this.renderRocks(ctx);
@@ -568,6 +597,63 @@ export class CompassCapstanGame {
     ctx.fillText('W', x + 12, y + height * 0.5);
     ctx.fillText('E', x + width - 12, y + height * 0.5);
     ctx.restore();
+  }
+
+  renderStorms(ctx) {
+    const isWarning = this.lightningTimer > 4.6 && this.lightningTimer < 5.1;
+    const isFlash = this.lightningTimer >= 5.1 && this.lightningTimer < 5.3;
+
+    for (const s of this.storms) {
+      ctx.save();
+      ctx.fillStyle = isFlash
+        ? 'rgba(250, 204, 21, 0.22)'
+        : isWarning
+          ? 'rgba(250, 204, 21, 0.1)'
+          : 'rgba(15, 23, 42, 0.45)';
+      ctx.strokeStyle = isWarning || isFlash ? '#facc15' : 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = isWarning || isFlash ? 2 : 1;
+      ctx.fillRect(s.x, s.y, s.width, s.height);
+      ctx.strokeRect(s.x, s.y, s.width, s.height);
+
+      // Slanted rain streaks
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      const offset = (this.elapsed * 220) % 40;
+      for (let rx = s.x + 12; rx < s.x + s.width - 10; rx += 26) {
+        for (let ry = s.y + offset; ry < s.y + s.height - 14; ry += 40) {
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 8, ry + 14);
+        }
+      }
+      ctx.stroke();
+
+      if (isWarning) {
+        ctx.font = '700 11px Oswald, Arial Narrow, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#facc15';
+        ctx.fillText('⚡ LIGHTNING WARNING', s.x + s.width * 0.5, s.y + 18);
+      }
+      ctx.restore();
+    }
+  }
+
+  renderFakeHarbors(ctx) {
+    for (const fh of this.fakeHarbors) {
+      ctx.save();
+      ctx.strokeStyle = fh.revealed ? 'rgba(230, 57, 70, 0.45)' : '#22c55e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(fh.x, fh.y, fh.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.font = '700 12px Oswald, Arial Narrow, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = fh.revealed ? '#e63946' : '#4ade80';
+      ctx.fillText(fh.revealed ? `${fh.name} (FAKE)` : fh.name, fh.x, fh.y - fh.radius - 8);
+      ctx.restore();
+    }
   }
 
   renderWhirlpools(ctx) {
@@ -863,7 +949,19 @@ export class CompassCapstanGame {
   }
 
   getTargetHeadingDegrees() {
-    const deg = ((this.ship.targetAngle + Math.PI / 2) * 180) / Math.PI;
+    let deg = ((this.ship.targetAngle + Math.PI / 2) * 180) / Math.PI;
+    // Compass interference inside storm zones
+    for (const s of this.storms) {
+      if (
+        this.ship.x >= s.x &&
+        this.ship.x <= s.x + s.width &&
+        this.ship.y >= s.y &&
+        this.ship.y <= s.y + s.height
+      ) {
+        deg += Math.sin(this.elapsed * 14) * 12;
+        break;
+      }
+    }
     return ((Math.round(deg) % 360) + 360) % 360;
   }
 

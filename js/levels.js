@@ -38,6 +38,13 @@ export const LEVELS = [
       { x: 460, y: 540, radius: 115, pullStrength: 220 },
       { x: 1120, y: 690, radius: 125, pullStrength: 230 },
     ],
+    storms: [
+      { x: 740, y: 200, width: 320, height: 240 },
+    ],
+    fakeHarbors: [
+      { x: 580, y: 220, radius: 44, name: 'MIRAGE PORT' },
+      { x: 1220, y: 820, radius: 44, name: 'FALSE LIGHT' },
+    ],
     rocks: [
       { x: 480, y: 720, radius: 34 },
       { x: 640, y: 520, radius: 42 },
