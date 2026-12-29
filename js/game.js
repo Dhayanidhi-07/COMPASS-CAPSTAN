@@ -327,8 +327,11 @@ export class CompassCapstanGame {
           this.ship.vy = ny * 90;
           this.registerHit();
         }
-      } else if (h.type === 'bar') {
-        const rad = ((h.angleDeg || 0) * Math.PI) / 180;
+      } else if (h.type === 'bar' || h.type === 'rotator') {
+        const rad =
+          h.type === 'rotator'
+            ? ((h.initialAngleDeg || 0) * Math.PI) / 180 + this.elapsed * (h.angularSpeed || 1)
+            : ((h.angleDeg || 0) * Math.PI) / 180;
         const cos = Math.cos(-rad);
         const sin = Math.sin(-rad);
         const lx = (this.ship.x - h.x) * cos - (this.ship.y - h.y) * sin;
@@ -724,6 +727,32 @@ export class CompassCapstanGame {
         ctx.fillStyle = '#94a3b8';
         ctx.fillRect(-halfL, -halfT, capW, h.thickness);
         ctx.fillRect(halfL - capW, -halfT, capW, h.thickness);
+
+        ctx.restore();
+      } else if (h.type === 'rotator') {
+        const rad = ((h.initialAngleDeg || 0) * Math.PI) / 180 + this.elapsed * (h.angularSpeed || 1);
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        ctx.rotate(rad);
+
+        const halfL = h.length * 0.5;
+        const halfT = h.thickness * 0.5;
+
+        // Orange rotating barrier
+        ctx.fillStyle = '#f97316';
+        ctx.strokeStyle = '#fdba74';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(-halfL, -halfT, h.length, h.thickness);
+        ctx.strokeRect(-halfL, -halfT, h.length, h.thickness);
+
+        // Center pivot
+        ctx.fillStyle = '#f1f5f9';
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
 
         ctx.restore();
       }

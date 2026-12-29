@@ -61,6 +61,8 @@ export const LEVELS = [
       },
       { type: 'bar', x: 780, y: 360, length: 96, thickness: 12, angleDeg: 35 },
       { type: 'bar', x: 1180, y: 420, length: 88, thickness: 12, angleDeg: -25 },
+      { type: 'rotator', x: 690, y: 550, length: 120, thickness: 12, angularSpeed: 1.1, initialAngleDeg: 0 },
+      { type: 'rotator', x: 1030, y: 450, length: 130, thickness: 12, angularSpeed: -1.35, initialAngleDeg: 45 },
     ],
   },
 ];
