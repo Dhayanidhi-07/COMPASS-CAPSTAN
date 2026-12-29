@@ -31,6 +31,25 @@
       </div>
     </header>
 
+    <section id="helm-controls" class="helm-controls" aria-label="Helm Controls">
+      <div id="heading-readout" class="heading-readout is-gold" aria-live="polite">
+        000° NORTH
+      </div>
+      <div class="helm-row">
+        <button id="ccw-btn" class="btn-helm" type="button" aria-label="Turn Counter-Clockwise">
+          CCW
+        </button>
+        <div id="compass-dial" class="compass-dial" role="slider" aria-label="Compass Dial" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" tabindex="0">
+          <div class="dial-ring"></div>
+          <div id="dial-needle" class="dial-needle"></div>
+          <div class="dial-center"></div>
+        </div>
+        <button id="cw-btn" class="btn-helm" type="button" aria-label="Turn Clockwise">
+          CW
+        </button>
+      </div>
+    </section>
+
     <section id="intro-overlay" class="intro-overlay" aria-label="Studio Intro">
       <div class="intro-controls">
         <button id="sound-btn" class="btn-ghost" type="button" aria-pressed="false">

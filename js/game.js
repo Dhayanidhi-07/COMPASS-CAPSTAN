@@ -31,6 +31,7 @@ export class CompassCapstanGame {
       vx: 0,
       vy: 0,
       angle: -Math.PI / 2, // Facing North (up)
+      targetAngle: -Math.PI / 2,
       angularVelocity: 0,
       speed: 0,
       maxSpeed: 240,
@@ -91,11 +92,15 @@ export class CompassCapstanGame {
       return;
     }
 
-    // Gradual boat-like turning (stronger when moving, smooth damping)
-    const speedFactor = 0.35 + 0.65 * Math.min(1, this.ship.speed / 120);
-    const turnRate = 2.4 * speedFactor;
-    const targetAngVel = this.input.steer * turnRate;
-    this.ship.angularVelocity += (targetAngVel - this.ship.angularVelocity) * Math.min(1, dt * 5.5);
+    // Gradual boat-like turning toward chosen targetAngle
+    const angleDiff = Math.atan2(
+      Math.sin(this.ship.targetAngle - this.ship.angle),
+      Math.cos(this.ship.targetAngle - this.ship.angle)
+    );
+    const speedFactor = 0.4 + 0.6 * Math.min(1, this.ship.speed / 120);
+    const maxTurnRate = 2.4 * speedFactor;
+    const desiredAngVel = Math.max(-maxTurnRate, Math.min(maxTurnRate, angleDiff * 3.0));
+    this.ship.angularVelocity += (desiredAngVel - this.ship.angularVelocity) * Math.min(1, dt * 5.5);
     this.ship.angle += this.ship.angularVelocity * dt;
 
     // Thrust + water drag
@@ -297,6 +302,42 @@ export class CompassCapstanGame {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  setTargetHeadingDegrees(deg) {
+    const normalized = ((deg % 360) + 360) % 360;
+    this.ship.targetAngle = (normalized * Math.PI) / 180 - Math.PI / 2;
+  }
+
+  adjustTargetHeading(deltaDeg) {
+    this.setTargetHeadingDegrees(this.getTargetHeadingDegrees() + deltaDeg);
+  }
+
+  getTargetHeadingDegrees() {
+    const deg = ((this.ship.targetAngle + Math.PI / 2) * 180) / Math.PI;
+    return ((Math.round(deg) % 360) + 360) % 360;
+  }
+
+  getOffCourseDegrees() {
+    const diff = Math.atan2(
+      Math.sin(this.ship.targetAngle - this.ship.angle),
+      Math.cos(this.ship.targetAngle - this.ship.angle)
+    );
+    return Math.abs((diff * 180) / Math.PI);
+  }
+
+  getCardinalDirection(deg) {
+    const dirs = [
+      'NORTH',
+      'NORTHEAST',
+      'EAST',
+      'SOUTHEAST',
+      'SOUTH',
+      'SOUTHWEST',
+      'WEST',
+      'NORTHWEST',
+    ];
+    return dirs[Math.round(deg / 45) % 8];
   }
 
   getHeadingDegrees() {

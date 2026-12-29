@@ -14,6 +14,11 @@ const overlay = document.getElementById('title-overlay');
 const startBtn = document.getElementById('start-btn');
 const hudHeading = document.getElementById('hud-heading');
 const hudSpeed = document.getElementById('hud-speed');
+const headingReadout = document.getElementById('heading-readout');
+const ccwBtn = document.getElementById('ccw-btn');
+const cwBtn = document.getElementById('cw-btn');
+const compassDial = document.getElementById('compass-dial');
+const dialNeedle = document.getElementById('dial-needle');
 
 const game = new CompassCapstanGame();
 
@@ -171,14 +176,63 @@ replayIntroBtn.addEventListener('click', () => {
 
 startIntroSequence();
 
-function syncInput() {
+let ccwHeld = false;
+let cwHeld = false;
+let dialDragging = false;
+
+ccwBtn.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  ccwHeld = true;
+});
+window.addEventListener('pointerup', () => {
+  ccwHeld = false;
+  cwHeld = false;
+  dialDragging = false;
+});
+window.addEventListener('pointercancel', () => {
+  ccwHeld = false;
+  cwHeld = false;
+  dialDragging = false;
+});
+
+cwBtn.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  cwHeld = true;
+});
+
+function updateDialFromPointer(clientX, clientY) {
+  const rect = compassDial.getBoundingClientRect();
+  const cx = rect.left + rect.width * 0.5;
+  const cy = rect.top + rect.height * 0.5;
+  const angleRad = Math.atan2(clientY - cy, clientX - cx);
+  const deg = ((angleRad + Math.PI / 2) * 180) / Math.PI;
+  game.setTargetHeadingDegrees(deg);
+}
+
+compassDial.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  dialDragging = true;
+  compassDial.setPointerCapture(e.pointerId);
+  updateDialFromPointer(e.clientX, e.clientY);
+});
+
+compassDial.addEventListener('pointermove', (e) => {
+  if (!dialDragging) return;
+  updateDialFromPointer(e.clientX, e.clientY);
+});
+
+function syncInput(dt) {
   let steer = pointerSteer;
   let throttle = pointerThrottle;
 
-  if (keys.has('KeyA') || keys.has('ArrowLeft')) steer -= 1;
-  if (keys.has('KeyD') || keys.has('ArrowRight')) steer += 1;
+  if (keys.has('KeyA') || keys.has('ArrowLeft') || ccwHeld) steer -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight') || cwHeld) steer += 1;
   if (keys.has('KeyW') || keys.has('ArrowUp')) throttle += 1;
   if (keys.has('KeyS') || keys.has('ArrowDown')) throttle -= 1;
+
+  if (steer !== 0) {
+    game.adjustTargetHeading(steer * 120 * dt);
+  }
 
   game.setInput(steer, throttle);
 }
@@ -187,6 +241,23 @@ function updateHud() {
   const heading = String(game.getHeadingDegrees()).padStart(3, '0');
   hudHeading.textContent = `${heading}°`;
   hudSpeed.textContent = game.getKnots();
+
+  const targetDeg = game.getTargetHeadingDegrees();
+  const targetStr = String(targetDeg).padStart(3, '0');
+  const dir = game.getCardinalDirection(targetDeg);
+  headingReadout.textContent = `${targetStr}° ${dir}`;
+  dialNeedle.style.transform = `rotate(${targetDeg}deg)`;
+  compassDial.setAttribute('aria-valuenow', String(targetDeg));
+
+  const offCourse = game.getOffCourseDegrees();
+  headingReadout.classList.remove('is-gold', 'is-orange', 'is-red');
+  if (offCourse <= 15) {
+    headingReadout.classList.add('is-gold');
+  } else if (offCourse <= 45) {
+    headingReadout.classList.add('is-orange');
+  } else {
+    headingReadout.classList.add('is-red');
+  }
 }
 
 let lastTime = performance.now();
@@ -195,7 +266,7 @@ function gameLoop(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.05);
   lastTime = now;
 
-  syncInput();
+  syncInput(dt);
   game.update(dt);
   game.render(ctx);
   updateHud();
