@@ -29,10 +29,22 @@ export class CompassCapstanGame {
     this.buoys = [];
     this.chests = [];
     this.collectedCoins = 0;
+    this.bossShots = [];
+    if (this.boss) {
+      this.boss.hp = this.boss.maxHp;
+      this.boss.fireTimer = 1.5;
+      this.boss.defeated = false;
+      this.strikeOrbs.forEach((o) => {
+        o.active = true;
+      });
+    }
     this.currents = [];
     this.whirlpools = [];
     this.storms = [];
     this.fakeHarbors = [];
+    this.boss = null;
+    this.bossShots = [];
+    this.strikeOrbs = [];
     this.windAngle = 0;
     this.windForce = 28;
     this.lightningTimer = 0;
@@ -137,10 +149,32 @@ export class CompassCapstanGame {
     this.buoys = (levelData.buoys || []).map((b) => ({ ...b, collected: false }));
     this.chests = (levelData.chests || []).map((c) => ({ ...c, collected: false }));
     this.collectedCoins = 0;
+    this.bossShots = [];
+    if (this.boss) {
+      this.boss.hp = this.boss.maxHp;
+      this.boss.fireTimer = 1.5;
+      this.boss.defeated = false;
+      this.strikeOrbs.forEach((o) => {
+        o.active = true;
+      });
+    }
     this.currents = levelData.currents || [];
     this.whirlpools = levelData.whirlpools || [];
     this.storms = levelData.storms || [];
     this.fakeHarbors = (levelData.fakeHarbors || []).map((f) => ({ ...f, revealed: false }));
+    this.bossShots = [];
+    if (levelData.boss) {
+      this.boss = {
+        ...levelData.boss,
+        maxHp: levelData.boss.hp,
+        fireTimer: 1.5,
+        defeated: false,
+      };
+      this.strikeOrbs = (levelData.boss.strikeOrbs || []).map((o) => ({ ...o, active: true }));
+    } else {
+      this.boss = null;
+      this.strikeOrbs = [];
+    }
 
     // Precompute dark blue polygon vertices for each rock
     this.rocks = (levelData.rocks || []).map((rock, idx) => {
@@ -219,6 +253,15 @@ export class CompassCapstanGame {
       c.collected = false;
     });
     this.collectedCoins = 0;
+    this.bossShots = [];
+    if (this.boss) {
+      this.boss.hp = this.boss.maxHp;
+      this.boss.fireTimer = 1.5;
+      this.boss.defeated = false;
+      this.strikeOrbs.forEach((o) => {
+        o.active = true;
+      });
+    }
     this.onWin = null;
     this.onLose = null;
     this.resetShipToStart();
@@ -473,9 +516,59 @@ export class CompassCapstanGame {
       return;
     }
 
+    // Boss logic: fire rings of red shots & gold STRIKE orbs
+    if (this.boss && !this.boss.defeated) {
+      this.boss.fireTimer -= dt;
+      if (this.boss.fireTimer <= 0) {
+        this.boss.fireTimer = this.boss.fireInterval;
+        const count = 12;
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2 + this.elapsed * 0.4;
+          this.bossShots.push({
+            x: this.boss.x,
+            y: this.boss.y,
+            vx: Math.cos(a) * 145,
+            vy: Math.sin(a) * 145,
+            radius: 6,
+          });
+        }
+      }
+
+      for (const orb of this.strikeOrbs) {
+        if (!orb.active) continue;
+        if (Math.hypot(this.ship.x - orb.x, this.ship.y - orb.y) <= 24) {
+          orb.active = false;
+          this.boss.hp = Math.max(0, this.boss.hp - 1);
+          this.shakeTimer = 0.25;
+          this.score += 250;
+          if (this.boss.hp <= 0) {
+            this.boss.defeated = true;
+            if (this.onTip) this.onTip('BOSS DEFEATED! The harbor is now UNLOCKED!');
+          } else if (this.onTip) {
+            this.onTip(`DIRECT STRIKE! Boss HP: ${this.boss.hp}/${this.boss.maxHp}`);
+          }
+        }
+      }
+    }
+
+    for (let i = this.bossShots.length - 1; i >= 0; i--) {
+      const s = this.bossShots[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      if (s.x < 0 || s.x > this.world.width || s.y < 0 || s.y > this.world.height) {
+        this.bossShots.splice(i, 1);
+        continue;
+      }
+      if (Math.hypot(this.ship.x - s.x, this.ship.y - s.y) < 16) {
+        this.bossShots.splice(i, 1);
+        this.registerHit();
+      }
+    }
+
     if (this.harbor && this.isRunning) {
+      const harborUnlocked = !this.boss || this.boss.defeated;
       const distToHarbor = Math.hypot(this.ship.x - this.harbor.x, this.ship.y - this.harbor.y);
-      if (distToHarbor <= this.harbor.radius) {
+      if (harborUnlocked && distToHarbor <= this.harbor.radius) {
         this.isRunning = false;
         const hullBonus = this.hull * 100;
         const timeBonus = Math.max(0, Math.round((this.timeLimit - this.timer) * 10));
@@ -580,6 +673,7 @@ export class CompassCapstanGame {
     this.renderHarbor(ctx);
     this.renderBuoys(ctx);
     this.renderChests(ctx);
+    this.renderBoss(ctx);
     this.renderRocks(ctx);
     this.renderHazards(ctx);
     this.renderWake(ctx);
@@ -854,26 +948,86 @@ export class CompassCapstanGame {
     }
   }
 
+  renderBoss(ctx) {
+    // Gold STRIKE orbs
+    for (const orb of this.strikeOrbs) {
+      if (!orb.active) continue;
+      ctx.save();
+      ctx.translate(orb.x, orb.y);
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '700 10px Oswald, Arial Narrow, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = '#facc15';
+      ctx.fillText('STRIKE', 0, -16);
+      ctx.restore();
+    }
+
+    // Boss red shots
+    for (const s of this.bossShots) {
+      ctx.fillStyle = '#e63946';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (!this.boss || this.boss.defeated) return;
+
+    const { x, y, radius, name, hp, maxHp } = this.boss;
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Crimson Kraken body
+    ctx.fillStyle = '#991b1b';
+    ctx.strokeStyle = '#e63946';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Boss HP bar
+    const barW = 72;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillRect(-barW * 0.5, -radius - 20, barW, 8);
+    ctx.fillStyle = '#e63946';
+    ctx.fillRect(-barW * 0.5, -radius - 20, barW * (hp / maxHp), 8);
+
+    ctx.font = '700 11px Oswald, Arial Narrow, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fca5a5';
+    ctx.fillText(name, 0, -radius - 24);
+    ctx.restore();
+  }
+
   renderHarbor(ctx) {
     if (!this.harbor) return;
     const { x, y, radius, name } = this.harbor;
+    const locked = this.boss && !this.boss.defeated;
 
     ctx.save();
-    // Named green ring
-    ctx.strokeStyle = '#22c55e';
+    // Named green ring (or locked grey ring until boss is defeated)
+    ctx.strokeStyle = locked ? '#64748b' : '#22c55e';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(34, 197, 94, 0.12)';
+    ctx.fillStyle = locked ? 'rgba(100, 116, 139, 0.12)' : 'rgba(34, 197, 94, 0.12)';
     ctx.fill();
 
     ctx.font = '700 12px Oswald, Arial Narrow, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.fillStyle = '#4ade80';
-    ctx.fillText(name, x, y - radius - 8);
+    ctx.fillStyle = locked ? '#94a3b8' : '#4ade80';
+    ctx.fillText(locked ? `${name} (LOCKED)` : name, x, y - radius - 8);
     ctx.restore();
   }
 

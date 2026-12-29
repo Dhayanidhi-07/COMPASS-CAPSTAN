@@ -403,10 +403,28 @@ function buildLevel(id) {
   const worldW = isBoss ? 2200 : 1750 + worldIdx * 80;
   const worldH = isBoss ? 1400 : 1150 + worldIdx * 50;
 
+  const boss = isBoss
+    ? {
+        name: id === 10 ? "KRAKEN'S MAW — THE CRIMSON KRAKEN" : customName,
+        hp: 4,
+        x: worldW * 0.6,
+        y: worldH * 0.45,
+        radius: 36,
+        fireInterval: Math.max(2.0, 3.0 - worldIdx * 0.15),
+        strikeOrbs: [
+          { x: worldW * 0.42, y: worldH * 0.65 },
+          { x: worldW * 0.72, y: worldH * 0.65 },
+          { x: worldW * 0.44, y: worldH * 0.28 },
+          { x: worldW * 0.76, y: worldH * 0.3 },
+        ],
+      }
+    : null;
+
   return {
     id,
     worldId: worldIdx + 1,
     isBoss,
+    boss,
     name: `SECTOR ${String(id).padStart(2, '0')}: ${isBoss ? 'BOSS — ' : ''}${customName}`,
     tip: isBoss
       ? `Boss Sector! Survive the gauntlet and dock at ${customHarbor}.`
