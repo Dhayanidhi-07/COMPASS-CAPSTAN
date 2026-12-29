@@ -43,8 +43,24 @@ export const LEVELS = [
       { x: 520, y: 310, radius: 36 },
     ],
     hazards: [
-      { x: 740, y: 610, radius: 22, type: 'mine' },
-      { x: 1090, y: 320, radius: 22, type: 'mine' },
+      { type: 'mine', x: 740, y: 610, radius: 14 },
+      { type: 'mine', x: 1090, y: 320, radius: 14 },
+      {
+        type: 'mine',
+        x: 540,
+        y: 440,
+        radius: 14,
+        patrol: { x1: 480, y1: 440, x2: 680, y2: 440, speed: 75 },
+      },
+      {
+        type: 'mine',
+        x: 920,
+        y: 540,
+        radius: 14,
+        patrol: { x1: 920, y1: 480, x2: 920, y2: 640, speed: 65 },
+      },
+      { type: 'bar', x: 780, y: 360, length: 96, thickness: 12, angleDeg: 35 },
+      { type: 'bar', x: 1180, y: 420, length: 88, thickness: 12, angleDeg: -25 },
     ],
   },
 ];

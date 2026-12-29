@@ -303,6 +303,48 @@ export class CompassCapstanGame {
       }
     }
 
+    // Update patrolling mines & check hazard collisions
+    for (const h of this.hazards) {
+      if (h.type === 'mine' && h.patrol) {
+        const { x1, y1, x2, y2, speed } = h.patrol;
+        const dist = Math.hypot(x2 - x1, y2 - y1) || 1;
+        const t = (Math.sin((this.elapsed * speed) / dist * Math.PI) + 1) * 0.5;
+        h.x = x1 + (x2 - x1) * t;
+        h.y = y1 + (y2 - y1) * t;
+      }
+
+      if (h.type === 'mine') {
+        const dx = this.ship.x - h.x;
+        const dy = this.ship.y - h.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = shipRadius + h.radius;
+        if (dist < minDist && dist > 0.001) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          this.ship.x = h.x + nx * minDist;
+          this.ship.y = h.y + ny * minDist;
+          this.ship.vx = nx * 90;
+          this.ship.vy = ny * 90;
+          this.registerHit();
+        }
+      } else if (h.type === 'bar') {
+        const rad = ((h.angleDeg || 0) * Math.PI) / 180;
+        const cos = Math.cos(-rad);
+        const sin = Math.sin(-rad);
+        const lx = (this.ship.x - h.x) * cos - (this.ship.y - h.y) * sin;
+        const ly = (this.ship.x - h.x) * sin + (this.ship.y - h.y) * cos;
+        const halfL = h.length * 0.5;
+        const halfT = h.thickness * 0.5;
+        const closestX = Math.max(-halfL, Math.min(halfL, lx));
+        const closestY = Math.max(-halfT, Math.min(halfT, ly));
+        const dx = lx - closestX;
+        const dy = ly - closestY;
+        if (dx * dx + dy * dy < shipRadius * shipRadius) {
+          this.registerHit();
+        }
+      }
+    }
+
     // Collect gold star buoys
     for (const buoy of this.buoys) {
       if (buoy.collected) continue;
@@ -640,22 +682,51 @@ export class CompassCapstanGame {
   }
 
   renderHazards(ctx) {
-    for (const hazard of this.hazards) {
-      ctx.save();
-      ctx.translate(hazard.x, hazard.y);
+    for (const h of this.hazards) {
+      if (h.type === 'mine') {
+        if (h.patrol) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(230, 57, 70, 0.4)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 6]);
+          ctx.beginPath();
+          ctx.moveTo(h.patrol.x1, h.patrol.y1);
+          ctx.lineTo(h.patrol.x2, h.patrol.y2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
 
-      ctx.strokeStyle = 'rgba(230, 57, 70, 0.35)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, hazard.radius, 0, Math.PI * 2);
-      ctx.stroke();
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        ctx.fillStyle = '#e63946';
+        ctx.strokeStyle = '#fca5a5';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, h.radius * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else if (h.type === 'bar') {
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        ctx.rotate(((h.angleDeg || 0) * Math.PI) / 180);
 
-      ctx.fillStyle = '#d92638';
-      ctx.beginPath();
-      ctx.arc(0, 0, 6, 0, Math.PI * 2);
-      ctx.fill();
+        const halfL = h.length * 0.5;
+        const halfT = h.thickness * 0.5;
+        const capW = 10;
 
-      ctx.restore();
+        // Red bar body
+        ctx.fillStyle = '#e63946';
+        ctx.fillRect(-halfL + capW, -halfT, h.length - capW * 2, h.thickness);
+
+        // Grey ends
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(-halfL, -halfT, capW, h.thickness);
+        ctx.fillRect(halfL - capW, -halfT, capW, h.thickness);
+
+        ctx.restore();
+      }
     }
   }
 
