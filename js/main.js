@@ -75,14 +75,50 @@ abilityBtn.addEventListener('click', () => {
   game.triggerAbility();
 });
 
-const game = new CompassCapstanGame();
-game.loadLevel(LEVELS[0]);
+const STORAGE_KEY = 'compass_capstan_g1109_save';
 
-const playerProfile = {
+const DEFAULT_SAVE = {
   coins: 150,
   xp: 0,
   rank: 'DECKHAND',
+  stars: {},
+  bestScores: {},
+  unlockedLevel: 1,
+  ships: ['sloop'],
+  upgrades: { hull: 0, engine: 0, rudder: 0 },
+  soundEnabled: false,
 };
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULT_SAVE);
+    const parsed = JSON.parse(raw);
+    return {
+      ...structuredClone(DEFAULT_SAVE),
+      ...parsed,
+      stars: { ...DEFAULT_SAVE.stars, ...(parsed.stars || {}) },
+      bestScores: { ...DEFAULT_SAVE.bestScores, ...(parsed.bestScores || {}) },
+      upgrades: { ...DEFAULT_SAVE.upgrades, ...(parsed.upgrades || {}) },
+      ships: Array.isArray(parsed.ships) && parsed.ships.length ? parsed.ships : ['sloop'],
+    };
+  } catch {
+    return structuredClone(DEFAULT_SAVE);
+  }
+}
+
+function writeSave(data) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+let playerProfile = loadSave();
+
+const game = new CompassCapstanGame();
+game.loadLevel(LEVELS[0]);
 
 const keys = new Set();
 let pointerActive = false;
@@ -215,6 +251,12 @@ function returnToMainMenu() {
 game.onWin = (result) => {
   playerProfile.coins += result.coins;
   playerProfile.xp += result.xp;
+  const lvlKey = String(game.level);
+  playerProfile.stars[lvlKey] = Math.max(playerProfile.stars[lvlKey] || 0, result.stars);
+  playerProfile.bestScores[lvlKey] = Math.max(playerProfile.bestScores[lvlKey] || 0, result.totalScore);
+  playerProfile.unlockedLevel = Math.max(playerProfile.unlockedLevel, game.level + 1);
+  writeSave(playerProfile);
+  refreshMenuCards();
   winStars.textContent = '★'.repeat(result.stars) + '☆'.repeat(3 - result.stars);
   winBonuses.textContent = `+${result.bonuses}`;
   winCoins.textContent = `+${result.coins}`;
@@ -269,7 +311,7 @@ winMenuBtn.addEventListener('click', returnToMainMenu);
 loseMenuBtn.addEventListener('click', returnToMainMenu);
 
 // Intro sequence & synthesized sound
-let soundEnabled = false;
+let soundEnabled = Boolean(playerProfile.soundEnabled);
 let audioCtx = null;
 let introFinished = false;
 const introTimers = [];
@@ -329,8 +371,7 @@ function startIntroSequence() {
   introTimers.push(setTimeout(finishIntro, 7300));
 }
 
-function toggleSound() {
-  soundEnabled = !soundEnabled;
+function applySoundUi() {
   const label = soundEnabled ? 'SOUND: ON' : 'SOUND: OFF';
   [soundBtn, menuSoundBtn].forEach((btn) => {
     btn.setAttribute('aria-pressed', String(soundEnabled));
@@ -338,10 +379,49 @@ function toggleSound() {
   });
   hudSoundBtn.setAttribute('aria-pressed', String(soundEnabled));
   hudSoundBtn.textContent = soundEnabled ? 'SOUND: ON' : 'SOUND';
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  playerProfile.soundEnabled = soundEnabled;
+  writeSave(playerProfile);
+  applySoundUi();
   if (soundEnabled) {
     playIntroTone(220, 0.18);
   }
 }
+
+function refreshMenuCards() {
+  document.querySelectorAll('.level-card').forEach((card) => {
+    const lvl = Number(card.dataset.level);
+    const unlocked = lvl <= playerProfile.unlockedLevel;
+    card.disabled = !unlocked;
+    card.classList.toggle('is-ready', unlocked);
+    card.classList.toggle('is-locked', !unlocked);
+    const badge = card.querySelector('.level-badge');
+    if (badge) {
+      badge.textContent = unlocked ? 'READY' : 'LOCKED';
+      badge.classList.toggle('badge-ready', unlocked);
+      badge.classList.toggle('badge-locked', !unlocked);
+    }
+    const scoreEl = card.querySelector(`[data-best-score="${lvl}"]`);
+    if (scoreEl) {
+      scoreEl.textContent = String(playerProfile.bestScores[String(lvl)] || 0).padStart(4, '0');
+    }
+  });
+}
+
+const resetProgressBtn = document.getElementById('reset-progress-btn');
+resetProgressBtn.addEventListener('click', () => {
+  playerProfile = structuredClone(DEFAULT_SAVE);
+  soundEnabled = playerProfile.soundEnabled;
+  writeSave(playerProfile);
+  applySoundUi();
+  refreshMenuCards();
+});
+
+applySoundUi();
+refreshMenuCards();
 
 soundBtn.addEventListener('click', toggleSound);
 menuSoundBtn.addEventListener('click', toggleSound);
