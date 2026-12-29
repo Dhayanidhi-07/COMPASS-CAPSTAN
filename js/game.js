@@ -1,7 +1,7 @@
 /**
  * Core game state, physics, and rendering for Compass Capstan (G1109).
  */
-export class CompassCapstanGame {
+class CompassCapstanGame {
   constructor() {
     this.width = 0;
     this.height = 0;
@@ -83,6 +83,7 @@ export class CompassCapstanGame {
       accent: '#e63946',
     };
     this.upgrades = { hull: 0, engine: 0, rudder: 0, ability: 0 };
+    this.ship = {
       x: this.world.width * 0.5,
       y: this.world.height * 0.5,
       vx: 0,

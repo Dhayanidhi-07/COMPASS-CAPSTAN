@@ -1,8 +1,3 @@
-import { CompassCapstanGame } from './game.js';
-import { LEVELS, WORLDS } from './levels.js';
-import { SHIPS } from './ships.js';
-import { soundEngine } from './audio.js';
-
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 const introOverlay = document.getElementById('intro-overlay');

@@ -1,15 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#08101e" />
   <title>Compass Capstan (G1109) — Zero Mercy</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@400;600;700&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
+
 <body>
   <div id="app" class="app-shell">
     <canvas id="game-canvas" aria-label="Compass Capstan 2D Ship Game"></canvas>
@@ -57,7 +61,8 @@
         <button id="ccw-btn" class="btn-helm" type="button" aria-label="Turn Counter-Clockwise">
           CCW
         </button>
-        <div id="compass-dial" class="compass-dial" role="slider" aria-label="Compass Dial" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" tabindex="0">
+        <div id="compass-dial" class="compass-dial" role="slider" aria-label="Compass Dial" aria-valuemin="0"
+          aria-valuemax="359" aria-valuenow="0" tabindex="0">
           <div class="dial-ring"></div>
           <div id="dial-needle" class="dial-needle"></div>
           <div class="dial-center"></div>
@@ -121,7 +126,8 @@
         <p class="eyebrow">MISSION BRIEFING</p>
         <h2 id="briefing-title" class="tall-heading modal-heading">SECTOR 01: RED SWELL</h2>
         <div class="info-list">
-          <div class="info-row"><span>HAZARDS</span><strong id="briefing-hazards">6 Dark Reefs • 2 Sea Mines</strong></div>
+          <div class="info-row"><span>HAZARDS</span><strong id="briefing-hazards">6 Dark Reefs • 2 Sea Mines</strong>
+          </div>
           <div class="info-row"><span>REWARD</span><strong id="briefing-reward">150 Coins • 120 XP</strong></div>
           <div class="info-row"><span>SHIP ABILITY</span><strong id="briefing-ability">Capstan Boost</strong></div>
         </div>
@@ -272,6 +278,11 @@
     </main>
   </div>
 
-  <script type="module" src="js/main.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/ships.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/main.js"></script>
 </body>
+
 </html>

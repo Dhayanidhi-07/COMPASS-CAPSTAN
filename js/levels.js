@@ -1,7 +1,7 @@
 /**
  * 6 Worlds x 5 Levels = 30 Levels for Compass Capstan (G1109).
  */
-export const WORLDS = [
+const WORLDS = [
   { id: 1, name: 'WORLD 1: RED SWELL' },
   { id: 2, name: 'WORLD 2: IRON STRAIT' },
   { id: 3, name: 'WORLD 3: STORM ARCHIPELAGO' },
@@ -489,4 +489,4 @@ function buildLevel(id) {
   };
 }
 
-export const LEVELS = Array.from({ length: 30 }, (_, i) => buildLevel(i + 1));
+const LEVELS = Array.from({ length: 30 }, (_, i) => buildLevel(i + 1));

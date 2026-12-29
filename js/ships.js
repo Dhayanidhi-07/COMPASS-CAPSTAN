@@ -1,7 +1,7 @@
 /**
  * Four playable ships for Compass Capstan (G1109).
  */
-export const SHIPS = [
+const SHIPS = [
   {
     id: 'classic-explorer',
     name: 'CLASSIC EXPLORER',

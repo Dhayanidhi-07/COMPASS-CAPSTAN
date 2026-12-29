@@ -97,4 +97,4 @@ class SoundEngine {
   }
 }
 
-export const soundEngine = new SoundEngine();
+const soundEngine = new SoundEngine();
