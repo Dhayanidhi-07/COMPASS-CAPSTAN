@@ -52,6 +52,7 @@ const cwBtn = document.getElementById('cw-btn');
 const compassDial = document.getElementById('compass-dial');
 const dialNeedle = document.getElementById('dial-needle');
 const speedBtns = document.querySelectorAll('.btn-speed');
+const abilityBtn = document.getElementById('ability-btn');
 
 const speedOrder = ['anchor', 'half', 'full'];
 let currentSpeedMode = 'half';
@@ -68,6 +69,10 @@ speedBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
     applySpeedMode(btn.dataset.speed);
   });
+});
+
+abilityBtn.addEventListener('click', () => {
+  game.triggerAbility();
 });
 
 const game = new CompassCapstanGame();
@@ -102,6 +107,9 @@ window.addEventListener('keydown', (e) => {
   if (!keys.has(e.code)) {
     if ((e.code === 'KeyP' || e.code === 'Escape') && game.isRunning) {
       togglePause();
+    } else if (e.code === 'Space' && game.isRunning) {
+      e.preventDefault();
+      game.triggerAbility();
     } else if (e.code === 'KeyW' || e.code === 'ArrowUp') {
       const idx = speedOrder.indexOf(currentSpeedMode);
       if (idx < speedOrder.length - 1) applySpeedMode(speedOrder[idx + 1]);
@@ -418,6 +426,20 @@ function updateHud() {
   hudHullSegs.forEach((seg, idx) => {
     seg.classList.toggle('is-full', idx < game.hull);
   });
+
+  if (game.abilityActiveTimer > 0) {
+    abilityBtn.textContent = 'SHIELD ON';
+    abilityBtn.classList.add('is-active');
+    abilityBtn.disabled = true;
+  } else if (game.abilityCooldownTimer > 0) {
+    abilityBtn.textContent = `ABILITY (${Math.ceil(game.abilityCooldownTimer)}s)`;
+    abilityBtn.classList.remove('is-active');
+    abilityBtn.disabled = true;
+  } else {
+    abilityBtn.textContent = 'ABILITY';
+    abilityBtn.classList.remove('is-active');
+    abilityBtn.disabled = false;
+  }
 
   const targetDeg = game.getTargetHeadingDegrees();
   const targetStr = String(targetDeg).padStart(3, '0');

@@ -18,6 +18,8 @@ export class CompassCapstanGame {
     this.isSunk = false;
     this.invulnTimer = 0;
     this.shakeTimer = 0;
+    this.abilityActiveTimer = 0;
+    this.abilityCooldownTimer = 0;
     this.onWin = null;
     this.onLose = null;
 
@@ -32,6 +34,8 @@ export class CompassCapstanGame {
     this.windAngle = 0;
     this.windForce = 28;
     this.lightningTimer = 0;
+    this.abilityActiveTimer = 0;
+    this.abilityCooldownTimer = 0;
     this.onWin = null;
     this.onLose = null;
     this.onTip = null;
@@ -153,6 +157,17 @@ export class CompassCapstanGame {
     this.setSpeedMode('half');
   }
 
+  triggerAbility() {
+    if (!this.isRunning || this.isPaused || this.abilityCooldownTimer > 0) return false;
+    this.abilityActiveTimer = 2.2;
+    this.abilityCooldownTimer = 8.0;
+    this.invulnTimer = Math.max(this.invulnTimer, 2.2);
+    // Immediate emergency boost
+    this.ship.vx += Math.cos(this.ship.angle) * 140;
+    this.ship.vy += Math.sin(this.ship.angle) * 140;
+    return true;
+  }
+
   pause() {
     if (this.isRunning) {
       this.isPaused = true;
@@ -170,6 +185,8 @@ export class CompassCapstanGame {
     this.isSunk = false;
     this.invulnTimer = 0;
     this.shakeTimer = 0;
+    this.abilityActiveTimer = 0;
+    this.abilityCooldownTimer = 0;
     this.buoys.forEach((b) => {
       b.collected = false;
     });
@@ -214,6 +231,8 @@ export class CompassCapstanGame {
     this.timer += dt;
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
     if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+    if (this.abilityActiveTimer > 0) this.abilityActiveTimer = Math.max(0, this.abilityActiveTimer - dt);
+    if (this.abilityCooldownTimer > 0) this.abilityCooldownTimer = Math.max(0, this.abilityCooldownTimer - dt);
 
     if (this.isSunk) return;
 
@@ -935,6 +954,15 @@ export class CompassCapstanGame {
     ctx.beginPath();
     ctx.arc(-1, 0, 3.6, 0, Math.PI * 2);
     ctx.fill();
+
+    // Emergency shield ring when ability is active
+    if (this.abilityActiveTimer > 0) {
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     ctx.restore();
   }
