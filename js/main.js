@@ -78,6 +78,12 @@ abilityBtn.addEventListener('click', () => {
 const game = new CompassCapstanGame();
 game.loadLevel(LEVELS[0]);
 
+const playerProfile = {
+  coins: 150,
+  xp: 0,
+  rank: 'DECKHAND',
+};
+
 const keys = new Set();
 let pointerActive = false;
 let pointerStartX = 0;
@@ -207,6 +213,8 @@ function returnToMainMenu() {
 }
 
 game.onWin = (result) => {
+  playerProfile.coins += result.coins;
+  playerProfile.xp += result.xp;
   winStars.textContent = '★'.repeat(result.stars) + '☆'.repeat(3 - result.stars);
   winBonuses.textContent = `+${result.bonuses}`;
   winCoins.textContent = `+${result.coins}`;

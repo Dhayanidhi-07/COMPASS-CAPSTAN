@@ -27,6 +27,8 @@ export class CompassCapstanGame {
     this.rocks = [];
     this.hazards = [];
     this.buoys = [];
+    this.chests = [];
+    this.collectedCoins = 0;
     this.currents = [];
     this.whirlpools = [];
     this.storms = [];
@@ -115,6 +117,8 @@ export class CompassCapstanGame {
     this.harbor = levelData.harbor;
     this.hazards = levelData.hazards || [];
     this.buoys = (levelData.buoys || []).map((b) => ({ ...b, collected: false }));
+    this.chests = (levelData.chests || []).map((c) => ({ ...c, collected: false }));
+    this.collectedCoins = 0;
     this.currents = levelData.currents || [];
     this.whirlpools = levelData.whirlpools || [];
     this.storms = levelData.storms || [];
@@ -190,6 +194,10 @@ export class CompassCapstanGame {
     this.buoys.forEach((b) => {
       b.collected = false;
     });
+    this.chests.forEach((c) => {
+      c.collected = false;
+    });
+    this.collectedCoins = 0;
     this.onWin = null;
     this.onLose = null;
     this.resetShipToStart();
@@ -424,6 +432,20 @@ export class CompassCapstanGame {
       }
     }
 
+    // Collect treasure chests
+    for (const chest of this.chests) {
+      if (chest.collected) continue;
+      const dist = Math.hypot(this.ship.x - chest.x, this.ship.y - chest.y);
+      if (dist <= 22) {
+        chest.collected = true;
+        this.collectedCoins += chest.coins || 50;
+        this.score += chest.points || 150;
+        if (this.onTip) {
+          this.onTip(`TREASURE CHEST! +${chest.coins} Coins & +${chest.points} Score`);
+        }
+      }
+    }
+
     if (this.timer >= this.timeLimit && this.isRunning) {
       this.isRunning = false;
       if (this.onLose) this.onLose('Time limit expired.');
@@ -442,7 +464,7 @@ export class CompassCapstanGame {
           this.onWin({
             stars,
             bonuses: hullBonus + timeBonus,
-            coins: 100 + stars * 25,
+            coins: 100 + stars * 25 + this.collectedCoins,
             xp: 80 + stars * 20,
             time: this.timer,
             totalScore,
@@ -536,6 +558,7 @@ export class CompassCapstanGame {
     this.renderFakeHarbors(ctx);
     this.renderHarbor(ctx);
     this.renderBuoys(ctx);
+    this.renderChests(ctx);
     this.renderRocks(ctx);
     this.renderHazards(ctx);
     this.renderWake(ctx);
@@ -788,6 +811,24 @@ export class CompassCapstanGame {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  renderChests(ctx) {
+    for (const c of this.chests) {
+      if (c.collected) continue;
+      ctx.save();
+      ctx.translate(c.x, c.y);
+
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-10, -8, 20, 16);
+      ctx.strokeRect(-10, -8, 20, 16);
+
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-2, -3, 4, 6);
       ctx.restore();
     }
   }

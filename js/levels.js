@@ -30,6 +30,10 @@ export const LEVELS = [
       { x: 840, y: 490, points: 100, tip: 'HEADING TIP: Thread between the dark reefs.' },
       { x: 1120, y: 360, points: 150, tip: 'HEADING TIP: Port Capstan is dead ahead!' },
     ],
+    chests: [
+      { x: 510, y: 820, coins: 40, points: 150 },
+      { x: 960, y: 660, coins: 60, points: 200 },
+    ],
     currents: [
       { x: 660, y: 420, width: 170, height: 110, angleDeg: 90, force: 95 },
       { x: 1000, y: 240, width: 180, height: 110, angleDeg: 135, force: 105 },
