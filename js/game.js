@@ -15,6 +15,9 @@ export class CompassCapstanGame {
     this.timer = 0;
     this.timeLimit = 90;
     this.hull = 3;
+    this.isSunk = false;
+    this.invulnTimer = 0;
+    this.shakeTimer = 0;
 
     this.harbor = null;
     this.rocks = [];
@@ -146,6 +149,9 @@ export class CompassCapstanGame {
     this.score = 0;
     this.timer = 0;
     this.hull = 3;
+    this.isSunk = false;
+    this.invulnTimer = 0;
+    this.shakeTimer = 0;
     this.resetShipToStart();
     this.isPaused = false;
     this.isRunning = true;
@@ -183,6 +189,10 @@ export class CompassCapstanGame {
     }
 
     this.timer += dt;
+    if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+    if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+
+    if (this.isSunk) return;
 
     // Gradual boat-like turning toward chosen targetAngle
     const angleDiff = Math.atan2(
@@ -219,10 +229,52 @@ export class CompassCapstanGame {
     this.ship.x += this.ship.vx * dt;
     this.ship.y += this.ship.vy * dt;
 
-    // Keep ship inside the arena/world bounds
-    const margin = 20;
-    this.ship.x = Math.max(margin, Math.min(this.world.width - margin, this.ship.x));
-    this.ship.y = Math.max(margin, Math.min(this.world.height - margin, this.ship.y));
+    // Collide with arena/world edges
+    const margin = 18;
+    let hitEdge = false;
+    if (this.ship.x < margin) {
+      this.ship.x = margin;
+      this.ship.vx = Math.abs(this.ship.vx) * 0.65 + 45;
+      hitEdge = true;
+    } else if (this.ship.x > this.world.width - margin) {
+      this.ship.x = this.world.width - margin;
+      this.ship.vx = -Math.abs(this.ship.vx) * 0.65 - 45;
+      hitEdge = true;
+    }
+    if (this.ship.y < margin) {
+      this.ship.y = margin;
+      this.ship.vy = Math.abs(this.ship.vy) * 0.65 + 45;
+      hitEdge = true;
+    } else if (this.ship.y > this.world.height - margin) {
+      this.ship.y = this.world.height - margin;
+      this.ship.vy = -Math.abs(this.ship.vy) * 0.65 - 45;
+      hitEdge = true;
+    }
+    if (hitEdge) {
+      this.registerHit();
+    }
+
+    // Collide with rocks
+    const shipRadius = 12;
+    for (const rock of this.rocks) {
+      const dx = this.ship.x - rock.x;
+      const dy = this.ship.y - rock.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = shipRadius + rock.radius * 0.85;
+      if (dist < minDist && dist > 0.001) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        this.ship.x = rock.x + nx * minDist;
+        this.ship.y = rock.y + ny * minDist;
+
+        const dot = this.ship.vx * nx + this.ship.vy * ny;
+        if (dot < 0) {
+          this.ship.vx = (this.ship.vx - 2 * dot * nx) * 0.65 + nx * 40;
+          this.ship.vy = (this.ship.vy - 2 * dot * ny) * 0.65 + ny * 40;
+        }
+        this.registerHit();
+      }
+    }
 
     this.updateCamera(Math.min(1, dt * 6));
 
@@ -246,6 +298,21 @@ export class CompassCapstanGame {
       if (p.alpha <= 0) {
         this.wakeParticles.splice(i, 1);
       }
+    }
+  }
+
+  registerHit() {
+    if (this.invulnTimer > 0 || this.isSunk) return;
+    this.hull = Math.max(0, this.hull - 1);
+    this.shakeTimer = 0.28;
+    this.invulnTimer = 1.25;
+
+    if (this.hull <= 0) {
+      this.isSunk = true;
+      this.isRunning = false;
+      this.ship.vx = 0;
+      this.ship.vy = 0;
+      this.ship.speed = 0;
     }
   }
 
@@ -279,9 +346,11 @@ export class CompassCapstanGame {
     ctx.fillStyle = '#071122';
     ctx.fillRect(x, y, width, height);
 
-    // World-space scrolling layer
+    // World-space scrolling layer (with screen shake)
+    const shakeX = this.shakeTimer > 0 ? (Math.random() - 0.5) * 10 : 0;
+    const shakeY = this.shakeTimer > 0 ? (Math.random() - 0.5) * 10 : 0;
     ctx.save();
-    ctx.translate(x - this.camera.x, y - this.camera.y);
+    ctx.translate(x - this.camera.x + shakeX, y - this.camera.y + shakeY);
     this.renderSeaGrid(ctx);
     this.renderWaveLines(ctx);
     this.renderHarbor(ctx);
@@ -449,6 +518,9 @@ export class CompassCapstanGame {
   }
 
   renderShip(ctx) {
+    if (this.isSunk) return;
+    if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 12) % 2 === 0) return;
+
     ctx.save();
     ctx.translate(this.ship.x, this.ship.y);
     ctx.rotate(this.ship.angle);
