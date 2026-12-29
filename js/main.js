@@ -72,6 +72,13 @@ abilityBtn.addEventListener('click', () => {
   game.triggerAbility();
 });
 
+document.querySelectorAll('.btn-cardinal').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    game.setTargetHeadingDegrees(Number(btn.dataset.deg));
+    soundEngine.playSteer();
+  });
+});
+
 const STORAGE_KEY = 'compass_capstan_g1109_save';
 
 const DEFAULT_SAVE = {

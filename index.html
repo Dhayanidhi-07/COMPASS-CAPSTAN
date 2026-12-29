@@ -2,316 +2,35 @@
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#08101e" />
-  <title>Compass Capstan (G1109) — Zero Mercy</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@400;600;700&display=swap"
-    rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compass Capstan</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-  <div id="app" class="app-shell">
-    <canvas id="game-canvas" aria-label="Compass Capstan 2D Ship Game"></canvas>
-
-    <header class="hud-top" aria-label="Game status">
-      <div class="hud-stats">
-        <div class="metric">
-          <span class="metric-label">LEVEL</span>
-          <span id="hud-level" class="metric-value">1 / 30</span>
-        </div>
-        <div class="metric">
-          <span class="metric-label">SCORE</span>
-          <span id="hud-score" class="metric-value">0</span>
-        </div>
-        <div class="metric">
-          <span class="metric-label">TIMER</span>
-          <span id="hud-timer" class="metric-value">90s</span>
-        </div>
-        <div class="metric">
-          <span class="metric-label">HULL</span>
-          <div id="hud-hull" class="hull-bar" aria-label="Hull integrity: 3 of 3">
-            <span class="hull-seg is-full"></span>
-            <span class="hull-seg is-full"></span>
-            <span class="hull-seg is-full"></span>
-          </div>
-        </div>
-      </div>
-      <div class="hud-actions">
-        <button id="hud-sound-btn" class="btn-hud" type="button" aria-pressed="false">🔊</button>
-        <button id="hud-restart-btn" class="btn-hud" type="button">↻ RESTART</button>
-        <button id="hud-pause-btn" class="btn-hud" type="button">⏸ PAUSE</button>
-      </div>
-    </header>
-
-    <div id="tip-card" class="tip-card is-hidden" role="status" aria-live="polite">
-      <span id="tip-level-name" class="tip-title tall-heading">SECTOR 01: RED SWELL</span>
-      <p id="tip-text" class="tip-body">Hold your heading. Use ANCHOR, HALF, or FULL to control speed.</p>
+  <header>
+    <span id="level"></span><span id="hull"></span><span id="timer"></span><span id="heading"></span>
+  </header>
+  <main>
+    <canvas id="sea" width="800" height="500"></canvas>
+    <div id="panel">
+      <h1 id="title">Compass Capstan</h1>
+      <p id="text"></p>
+      <div id="levels"></div>
+      <button id="go">Set sail</button>
+      <button id="menu">Main menu</button>
     </div>
-
-    <section id="helm-controls" class="helm-controls" aria-label="Helm Controls">
-      <div id="heading-readout" class="heading-readout is-gold" aria-live="polite">
-        000° NORTH
-      </div>
-      <div class="helm-row">
-        <button id="ccw-btn" class="btn-helm" type="button" aria-label="Turn Counter-Clockwise">
-          CCW
-        </button>
-        <div id="compass-dial" class="compass-dial" role="slider" aria-label="Compass Dial" aria-valuemin="0"
-          aria-valuemax="359" aria-valuenow="0" tabindex="0">
-          <div class="dial-ring"></div>
-          <div id="dial-needle" class="dial-needle"></div>
-          <div class="dial-center"></div>
-        </div>
-        <button id="cw-btn" class="btn-helm" type="button" aria-label="Turn Clockwise">
-          CW
-        </button>
-      </div>
-      <div class="throttle-row" role="group" aria-label="Speed Controls">
-        <button class="btn-speed" type="button" data-speed="anchor">ANCHOR</button>
-        <button class="btn-speed is-active" type="button" data-speed="half">HALF</button>
-        <button class="btn-speed" type="button" data-speed="full">FULL</button>
-        <button id="ability-btn" class="btn-ability" type="button">ABILITY</button>
-      </div>
-    </section>
-
-    <section id="mission-overlay" class="overlay is-hidden" role="dialog" aria-labelledby="mission-title">
-      <div class="overlay-card">
-        <p class="eyebrow">ZERO MERCY // LOGBOOK</p>
-        <h2 id="mission-title" class="tall-heading modal-heading">MISSIONS &amp; BADGES</h2>
-        <p class="eyebrow">DAILY MISSIONS</p>
-        <div id="daily-missions-list" class="shipyard-list"></div>
-        <p class="eyebrow">BADGES</p>
-        <div id="badges-list" class="shipyard-list"></div>
-        <button id="mission-back-btn" class="btn-menu" type="button">MAIN MENU</button>
-      </div>
-    </section>
-
-    <section id="modes-overlay" class="overlay is-hidden" role="dialog" aria-labelledby="modes-title">
-      <div class="overlay-card">
-        <p class="eyebrow">ZERO MERCY // CHALLENGES</p>
-        <h2 id="modes-title" class="tall-heading modal-heading">MODES</h2>
-        <div id="modes-list" class="shipyard-list"></div>
-        <button id="modes-back-btn" class="btn-menu" type="button">MAIN MENU</button>
-      </div>
-    </section>
-
-    <section id="world-map-overlay" class="overlay is-hidden" role="dialog" aria-labelledby="world-map-title">
-      <div class="overlay-card">
-        <p class="eyebrow">ZERO MERCY // 6 WORLDS</p>
-        <h2 id="world-map-title" class="tall-heading modal-heading">WORLD MAP (30)</h2>
-        <div id="world-map-list" class="world-map-list"></div>
-        <button id="world-map-back-btn" class="btn-menu" type="button">MAIN MENU</button>
-      </div>
-    </section>
-
-    <section id="shipyard-overlay" class="overlay is-hidden" role="dialog" aria-labelledby="shipyard-title">
-      <div class="overlay-card">
-        <p class="eyebrow">ZERO MERCY // FLEET</p>
-        <h2 id="shipyard-title" class="tall-heading modal-heading">SHIPYARD</h2>
-        <p class="subtitle">COINS: <strong id="shipyard-coins">150</strong></p>
-        <div id="shipyard-list" class="shipyard-list"></div>
-        <p class="eyebrow">SHIP UPGRADES</p>
-        <div id="upgrades-list" class="shipyard-list"></div>
-        <button id="shipyard-back-btn" class="btn-menu" type="button">MAIN MENU</button>
-      </div>
-    </section>
-
-    <section id="briefing-overlay" class="overlay is-hidden" role="dialog" aria-labelledby="briefing-title">
-      <div class="overlay-card">
-        <p class="eyebrow">MISSION BRIEFING</p>
-        <h2 id="briefing-title" class="tall-heading modal-heading">SECTOR 01: RED SWELL</h2>
-        <div class="info-list">
-          <div class="info-row"><span>HAZARDS</span><strong id="briefing-hazards">6 Dark Reefs • 2 Sea Mines</strong>
-          </div>
-          <div class="info-row"><span>REWARD</span><strong id="briefing-reward">150 Coins • 120 XP</strong></div>
-          <div class="info-row"><span>SHIP ABILITY</span><strong id="briefing-ability">Capstan Boost</strong></div>
-        </div>
-        <div class="menu-actions">
-          <button id="set-sail-btn" class="btn-primary" type="button">SET SAIL</button>
-          <button id="briefing-back-btn" class="btn-menu" type="button">MAIN MENU</button>
-        </div>
-      </div>
-    </section>
-
-    <section id="win-overlay" class="overlay is-hidden" role="dialog" aria-labelledby="win-title">
-      <div class="overlay-card">
-        <p class="eyebrow">HARBOR REACHED</p>
-        <h2 id="win-title" class="tall-heading modal-heading">VICTORY</h2>
-        <div id="win-stars" class="stars-row" aria-label="3 of 3 stars">★★★</div>
-        <div class="info-list">
-          <div class="info-row"><span>BONUSES</span><strong id="win-bonuses">+300</strong></div>
-          <div class="info-row"><span>COINS</span><strong id="win-coins">+150</strong></div>
-          <div class="info-row"><span>XP</span><strong id="win-xp">+120</strong></div>
-          <div class="info-row"><span>TIME</span><strong id="win-time">00:00</strong></div>
-          <div class="info-row is-total"><span>TOTAL SCORE</span><strong id="win-total">0000</strong></div>
-        </div>
-        <div class="menu-actions">
-          <button id="next-level-btn" class="btn-primary" type="button">NEXT LEVEL</button>
-          <div class="menu-grid">
-            <button id="win-replay-btn" class="btn-menu" type="button">REPLAY</button>
-            <button id="win-menu-btn" class="btn-menu" type="button">MAIN MENU</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="lose-overlay" class="overlay is-hidden" role="dialog" aria-labelledby="lose-title">
-      <div class="overlay-card">
-        <p class="eyebrow">VOYAGE FAILED</p>
-        <h2 id="lose-title" class="tall-heading modal-heading">SHIP LOST</h2>
-        <p id="lose-reason" class="subtitle">Hull integrity reached zero.</p>
-        <div class="menu-actions">
-          <button id="try-again-btn" class="btn-primary" type="button">TRY AGAIN</button>
-          <button id="lose-menu-btn" class="btn-menu" type="button">MAIN MENU</button>
-        </div>
-      </div>
-    </section>
-
-    <section id="pause-overlay" class="overlay is-hidden" role="dialog" aria-labelledby="pause-title">
-      <div class="overlay-card pause-card">
-        <p class="eyebrow">ZERO MERCY // G1109</p>
-        <h2 id="pause-title" class="tall-heading pause-heading">PAUSED</h2>
-        <div class="menu-actions">
-          <button id="resume-btn" class="btn-primary" type="button">RESUME</button>
-          <button id="pause-restart-btn" class="btn-menu" type="button">RESTART</button>
-          <button id="main-menu-btn" class="btn-menu" type="button">MAIN MENU</button>
-        </div>
-      </div>
-    </section>
-
-    <section id="intro-overlay" class="intro-overlay" aria-label="Studio Intro">
-      <div class="intro-controls" style="left: 16px; right: 16px; justify-content: space-between;">
-        <button id="sound-btn" class="btn-ghost" type="button" aria-pressed="false">
-          🔇 SOUND OFF
-        </button>
-        <button id="skip-intro-btn" class="btn-ghost" type="button">
-          SKIP INTRO ▸▸
-        </button>
-      </div>
-
-      <div class="intro-stage">
-        <p id="intro-step-1" class="intro-line tall-heading is-active">A ZERO MERCY ORIGINAL</p>
-
-        <div id="intro-step-2" class="intro-block">
-          <h1 class="tall-heading intro-studio">ZERO MERCY</h1>
-          <p class="intro-tagline">NO RETREAT • NO SURRENDER</p>
-        </div>
-
-        <div id="intro-step-3" class="intro-block">
-          <svg class="compass-emblem" viewBox="0 0 120 120" aria-hidden="true">
-            <circle cx="60" cy="60" r="52" fill="none" stroke="#e63946" stroke-width="3" />
-            <circle cx="60" cy="60" r="42" fill="none" stroke="rgba(230, 57, 70, 0.35)" stroke-width="1.5" />
-            <polygon points="60,10 68,52 60,44 52,52" fill="#e63946" />
-            <polygon points="60,110 68,68 60,76 52,68" fill="#d92638" opacity="0.65" />
-            <polygon points="10,60 52,52 44,60 52,68" fill="#d92638" opacity="0.65" />
-            <polygon points="110,60 68,52 76,60 68,68" fill="#d92638" opacity="0.65" />
-            <circle cx="60" cy="60" r="6" fill="#f1f5f9" />
-          </svg>
-          <h2 class="tall-heading intro-title">COMPASS CAPSTAN</h2>
-          <p class="intro-tagline" style="font-size: 0.75rem; margin-top: 8px;">G1109 • ZERO MERCY INTERACTIVE</p>
-        </div>
-      </div>
-    </section>
-
-    <main id="title-overlay" class="overlay is-hidden" role="dialog" aria-labelledby="game-title">
-      <div class="overlay-card menu-card">
-        <div class="info-row" style="margin-bottom: 10px; font-size: 0.76rem;">
-          <span id="menu-rank">⚓ Deckhand (0 XP)</span>
-          <span id="menu-coins">🪙 150</span>
-          <span id="menu-ship">🚢 Classic Explorer</span>
-        </div>
-        <p class="eyebrow">ZERO MERCY PRESENTS • G1109</p>
-        <h1 id="game-title" class="tall-heading">COMPASS CAPSTAN</h1>
-        <p class="controls-hint" style="margin-bottom: 12px;">
-          30-Level Maritime Campaign • 6 Worlds • Boss Battles • Endless Ocean • Ship Upgrades
-        </p>
-
-        <section class="level-cards" aria-label="Campaign Levels" style="grid-template-columns: repeat(5, minmax(0, 1fr));">
-          <button class="level-card is-ready" type="button" data-level="1">
-            <div class="level-card-top">
-              <span class="level-num">LVL 1</span>
-              <span class="level-badge badge-ready">READY</span>
-            </div>
-            <div class="level-name tall-heading" style="font-size: 0.72rem;">Maiden Voyage</div>
-            <div class="level-score">BEST <span data-best-score="1">0</span></div>
-          </button>
-
-          <button class="level-card is-locked" type="button" data-level="2" disabled>
-            <div class="level-card-top">
-              <span class="level-num">LVL 2</span>
-              <span class="level-badge badge-locked">LOCK</span>
-            </div>
-            <div class="level-name tall-heading" style="font-size: 0.72rem;">Crimson Reef</div>
-            <div class="level-score">BEST <span data-best-score="2">0</span></div>
-          </button>
-
-          <button class="level-card is-locked" type="button" data-level="3" disabled>
-            <div class="level-card-top">
-              <span class="level-num">LVL 3</span>
-              <span class="level-badge badge-locked">LOCK</span>
-            </div>
-            <div class="level-name tall-heading" style="font-size: 0.72rem;">Crimson Storm</div>
-            <div class="level-score">BEST <span data-best-score="3">0</span></div>
-          </button>
-
-          <button class="level-card is-locked" type="button" data-level="4" disabled>
-            <div class="level-card-top">
-              <span class="level-num">LVL 4</span>
-              <span class="level-badge badge-locked">LOCK</span>
-            </div>
-            <div class="level-name tall-heading" style="font-size: 0.72rem;">Abyss of Deception</div>
-            <div class="level-score">BEST <span data-best-score="4">0</span></div>
-          </button>
-
-          <button class="level-card is-locked" type="button" data-level="5" disabled>
-            <div class="level-card-top">
-              <span class="level-num">LVL 5</span>
-              <span class="level-badge badge-locked">LOCK</span>
-            </div>
-            <div class="level-name tall-heading" style="font-size: 0.72rem;">Final Tempest</div>
-            <div class="level-score">BEST <span data-best-score="5">0</span></div>
-          </button>
-        </section>
-
-        <div class="menu-actions">
-          <button id="start-btn" class="btn-primary" type="button">
-            ▶ PLAY CAMPAIGN
-          </button>
-
-          <div class="menu-grid">
-            <button id="world-map-btn" class="btn-menu" type="button">🗺️ WORLD MAP (30)</button>
-            <button id="modes-btn" class="btn-menu" type="button">⚔️ MODES</button>
-            <button id="shipyard-btn" class="btn-menu" type="button">🚢 SHIPYARD</button>
-            <button id="mission-btn" class="btn-menu" type="button">🏆 MISSIONS</button>
-            <button id="menu-sound-btn" class="btn-menu" type="button" aria-pressed="false">🔇 SOUND OFF</button>
-            <button id="replay-intro-btn" class="btn-menu" type="button">↻ INTRO</button>
-          </div>
-          <button id="reset-progress-btn" class="btn-menu" type="button">RESET PROGRESS</button>
-        </div>
-
-        <footer class="controls-footer" aria-label="Controls">
-          <p class="controls-title">CONTROLS</p>
-          <p class="controls-hint">
-            Rotate Compass: A / D or ◀ / ▶ or Drag Wheel<br />
-            Speed / Brake: W / S or ▲ / ▼ or Throttle<br />
-            Ship Ability: Space or ⚡ Ability Button<br />
-            Pause Game: P or Esc or Pause Button
-          </p>
-        </footer>
-      </div>
-    </main>
-  </div>
-
-  <script defer src="js/audio.js"></script>
-  <script defer src="js/levels.js"></script>
-  <script defer src="js/ships.js"></script>
-  <script defer src="js/game.js"></script>
-  <script defer src="js/main.js"></script>
+  </main>
+  <nav>
+    <button data-key="a">◀ Port</button>
+    <button data-key="w">Faster</button>
+    <button data-key="s">Brake</button>
+    <button data-key=" ">⚡ Shield</button>
+    <button data-key="d">Starboard ▶</button>
+    <button id="pause">Pause</button>
+  </nav>
+  <script src="script.js"></script>
 </body>
 
 </html>
